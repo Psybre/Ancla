@@ -49,3 +49,21 @@ Registro de D-x. Plantilla: AGENTS.md §8.3.
 - Quién decidió: Esteban, 10-dic-2026, 3:00 p. m. CR (ya escrito en AGENTS.md §1.1 y §3.7). Coincide con el default de PLAN §14.
 - Motivo: las demás IAs no tienen tareas que toquen secretos.
 - Impacto en tareas: T-26 genera las cuatro identidades. T-08 y los actos los ejecuta Cursor.
+
+## D-9 — Cómo se resuelve la dependencia de OpenZeppelin (2026-12-10 4:30 p. m. CR)
+- Decisión: `stellar-accounts` se toma por git del repo de OZ fijado en el commit `1f88887cacd8b4788226db406dbee32527293858` (`Cargo.toml` del workspace). Compila fuera del workspace de OZ.
+- Quién decidió: default de AGENTS §5 T-02b (Claude Code lo aplicó; Esteban no lo ha objetado). Pendiente de aprobación explícita si prefiere vendor o submódulo.
+- Motivo: `cargo search` lista `stellar-accounts 0.8.0` en crates.io, pero no verificamos que sea idéntico al commit fijado [NO VERIFICADO]; por git el commit es exacto.
+- Impacto en tareas: el CI y los builds necesitan acceso a GitHub. Alternativa si falla: vendor de `packages/accounts` desde `reference/poc/upstream-cargo-files/oz/`.
+
+## D-10 — Formato del signer passkey (WebAuthn), confirmado en el código de OZ @1f88887 (2026-12-10 5:10 p. m. CR)
+- Decisión (hechos, no opiniones; fuente: `smart_account/storage.rs` y `verifiers/webauthn.rs`, y probados en `contracts/ancla-account/src/test_passkey.rs`):
+  - (a) El verifier NO recibe el payload crudo del host. Recibe `digest = sha256(XDR(AuthDigestPreimage{ account, signature_payload (32 B del host), context_rule_ids }))`. El XDR es el de un `contracttype` struct: `ScVal::Map` con claves ordenadas (`account`, `context_rule_ids`, `signature_payload`).
+  - (b) `clientDataJSON.challenge` = base64url **sin padding** (43 caracteres) de esos 32 bytes del digest. `type` debe ser exactamente `webauthn.get`. Máximo 1024 bytes de `clientDataJSON`. Se omite la validación de origin y de rpIdHash.
+  - (c) La firma debe ser **low-S**. Observado: una firma high-S falla con `Error(Crypto, InvalidInput)`. El cliente debe normalizar (s = n − s si s > n/2) tras convertir DER → `r‖s` de 64 bytes.
+  - Mensaje firmado por el passkey: `authenticatorData ‖ sha256(clientDataJSON)` (el autenticador hace el SHA-256 de ese mensaje). `authenticatorData` ≥ 37 bytes con flags UP (0x01) **y** UV (0x04) activos; BE/BS coherentes.
+  - `key_data` = clave pública P-256 sin comprimir de 65 bytes ‖ credential id. `sig_data` = XDR de `ScVal::Map{ authenticator_data, client_data, signature }` (claves ordenadas), `signature` de 64 bytes.
+  - Errores del verifier propios de OZ: 3114 ChallengeInvalid, 3116 PresentBitNotSet, 3117 VerifiedBitNotSet (rango 31xx, distinto de los 101–112 de la cuenta). Una firma criptográficamente inválida no devuelve `false`: el host aborta (`Error(Crypto, …)`); la auth falla igual.
+- Quién decidió: no es decisión de dueño; es verificación técnica (Claude Code, T-05).
+- Motivo: Cursor (T-06) necesita los bytes exactos del challenge y el formato de firma.
+- Impacto en tareas: T-06 (cliente passkey), T-07 (firmante por software), T-08.
