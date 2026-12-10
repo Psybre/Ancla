@@ -19,6 +19,13 @@ use stellar_accounts::smart_account::{
 #[contractclient(name = "RegistryClient")]
 pub trait RegistryIface {
     fn is_revoked(e: Env, wasm_hash: BytesN<32>) -> bool;
+    fn is_revoked_by(e: Env, publisher: Address, wasm_hash: BytesN<32>) -> bool;
+}
+
+/// Globally revoked/suspended, OR revoked for themselves by the publisher this pin trusts (T-11).
+fn revoked(e: &Env, registry: &Address, hash: &BytesN<32>, publisher: Option<Address>) -> bool {
+    let reg = RegistryClient::new(e, registry);
+    reg.is_revoked(hash) || publisher.is_some_and(|p| reg.is_revoked_by(&p, hash))
 }
 
 #[contracttype]
@@ -28,6 +35,12 @@ enum Key {
     GuardFns,
     GuardAllowed,
     RcvPins,
+    /// target -> trusted publisher for account pins.
+    AcctPublishers,
+    /// escrow -> trusted publisher for the receiver pin.
+    RcvPublishers,
+    /// trusted publisher for the guard's allowed hashes.
+    GuardPublisher,
 }
 
 #[contracttype]
@@ -183,6 +196,61 @@ impl PinnedAccount {
             .get(&Key::RcvPins)
             .unwrap_or(Map::new(e))
     }
+    /// Self-auth (T-11). Also refuse `target` when `publisher` revoked its pinned hash for itself.
+    /// Reuses the existing AcctRevoked (102) error.
+    pub fn set_pin_publisher(e: &Env, target: Address, publisher: Address) {
+        e.current_contract_address().require_auth();
+        let mut m: Map<Address, Address> = e
+            .storage()
+            .instance()
+            .get(&Key::AcctPublishers)
+            .unwrap_or(Map::new(e));
+        m.set(target, publisher);
+        e.storage().instance().set(&Key::AcctPublishers, &m);
+    }
+    /// Self-auth (T-11). Same for an escrow's receiver pin (reuses RcvRevoked, 110).
+    pub fn set_receiver_publisher(e: &Env, escrow: Address, publisher: Address) {
+        e.current_contract_address().require_auth();
+        let mut m: Map<Address, Address> = e
+            .storage()
+            .instance()
+            .get(&Key::RcvPublishers)
+            .unwrap_or(Map::new(e));
+        m.set(escrow, publisher);
+        e.storage().instance().set(&Key::RcvPublishers, &m);
+    }
+    /// Self-auth (T-11). Same for the guard's allowed hashes (reuses GuardRevoked, 106).
+    pub fn set_guard_publisher(e: &Env, publisher: Address) {
+        e.current_contract_address().require_auth();
+        e.storage().instance().set(&Key::GuardPublisher, &publisher);
+    }
+    /// Self-auth. Removes every trusted publisher (account pins, receiver pins and guard).
+    pub fn clear_publishers(e: &Env) {
+        e.current_contract_address().require_auth();
+        e.storage().instance().remove(&Key::AcctPublishers);
+        e.storage().instance().remove(&Key::RcvPublishers);
+        e.storage().instance().remove(&Key::GuardPublisher);
+    }
+    /// View: (account-pin publishers, receiver-pin publishers, guard publisher).
+    pub fn publishers(
+        e: &Env,
+    ) -> (
+        Map<Address, Address>,
+        Map<Address, Address>,
+        Option<Address>,
+    ) {
+        (
+            e.storage()
+                .instance()
+                .get(&Key::AcctPublishers)
+                .unwrap_or(Map::new(e)),
+            e.storage()
+                .instance()
+                .get(&Key::RcvPublishers)
+                .unwrap_or(Map::new(e)),
+            e.storage().instance().get(&Key::GuardPublisher),
+        )
+    }
     pub fn account_pins(e: &Env) -> Map<Address, BytesN<32>> {
         e.storage().instance().get(&Key::Pins).unwrap()
     }
@@ -211,6 +279,7 @@ impl CustomAccountInterface for PinnedAccount {
                 .get(&Key::GuardAllowed)
                 .unwrap_or(Vec::new(&e));
             let registry: Address = e.storage().instance().get(&Key::Registry).unwrap();
+            let gpub: Option<Address> = e.storage().instance().get(&Key::GuardPublisher);
             for ctx in auth_contexts.iter() {
                 if let Context::Contract(ContractContext {
                     contract, fn_name, ..
@@ -224,7 +293,7 @@ impl CustomAccountInterface for PinnedAccount {
                         if !allowed.contains(&h) {
                             panic_with_error!(&e, PinError::GuardNotAllowed)
                         }
-                        if RegistryClient::new(&e, &registry).is_revoked(&h) {
+                        if revoked(&e, &registry, &h, gpub.clone()) {
                             panic_with_error!(&e, PinError::GuardRevoked)
                         }
                     }
@@ -238,6 +307,11 @@ impl CustomAccountInterface for PinnedAccount {
             .storage()
             .instance()
             .get(&Key::RcvPins)
+            .unwrap_or(Map::new(&e));
+        let rcv_pubs: Map<Address, Address> = e
+            .storage()
+            .instance()
+            .get(&Key::RcvPublishers)
             .unwrap_or(Map::new(&e));
         for ctx in auth_contexts.iter() {
             if let Context::Contract(ContractContext {
@@ -257,7 +331,8 @@ impl CustomAccountInterface for PinnedAccount {
                         panic_with_error!(&e, PinError::RcvCodeChanged)
                     }
                     let registry: Address = e.storage().instance().get(&Key::Registry).unwrap();
-                    if RegistryClient::new(&e, &registry).is_revoked(&h) {
+                    let rpub = rcv_pubs.get(contract.clone());
+                    if revoked(&e, &registry, &h, rpub) {
                         panic_with_error!(&e, PinError::RcvRevoked)
                     }
                 }
@@ -266,6 +341,11 @@ impl CustomAccountInterface for PinnedAccount {
         let pins: Map<Address, BytesN<32>> = e.storage().instance().get(&Key::Pins).unwrap();
         if !pins.is_empty() {
             let registry: Address = e.storage().instance().get(&Key::Registry).unwrap();
+            let acct_pubs: Map<Address, Address> = e
+                .storage()
+                .instance()
+                .get(&Key::AcctPublishers)
+                .unwrap_or(Map::new(&e));
             for ctx in auth_contexts.iter() {
                 if let Context::Contract(ContractContext { contract, .. }) = ctx {
                     if let Some(pinned) = pins.get(contract.clone()) {
@@ -276,7 +356,7 @@ impl CustomAccountInterface for PinnedAccount {
                         if h != pinned {
                             panic_with_error!(&e, PinError::AcctCodeChanged)
                         }
-                        if RegistryClient::new(&e, &registry).is_revoked(&h) {
+                        if revoked(&e, &registry, &h, acct_pubs.get(contract.clone())) {
                             panic_with_error!(&e, PinError::AcctRevoked)
                         }
                     }

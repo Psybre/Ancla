@@ -15,6 +15,7 @@ use stellar_accounts::{
 #[contractclient(name = "RegistryClient")]
 pub trait RegistryIface {
     fn is_revoked(e: Env, wasm_hash: BytesN<32>) -> bool;
+    fn is_revoked_by(e: Env, publisher: Address, wasm_hash: BytesN<32>) -> bool;
 }
 
 #[contracttype]
@@ -23,6 +24,9 @@ pub struct CodePinParams {
     pub target: Address,
     pub pinned: BytesN<32>,
     pub registry: Address,
+    /// If set, the code is also refused when this publisher revoked its hash for itself
+    /// (`registry.is_revoked_by(publisher, hash)`), in addition to the global `is_revoked`.
+    pub trusted_publisher: Option<Address>,
 }
 
 #[contracttype]
@@ -46,7 +50,13 @@ pub enum CodePinError {
 
 const EXT: u32 = 3_000_000;
 
-pub fn check_code(e: &Env, target: &Address, pinned: &BytesN<32>, registry: &Address) {
+pub fn check_code(
+    e: &Env,
+    target: &Address,
+    pinned: &BytesN<32>,
+    registry: &Address,
+    trusted_publisher: &Option<Address>,
+) {
     let h = match target.executable() {
         Some(Executable::Wasm(h)) => h,
         _ => panic_with_error!(e, CodePinError::NotWasm),
@@ -54,8 +64,14 @@ pub fn check_code(e: &Env, target: &Address, pinned: &BytesN<32>, registry: &Add
     if &h != pinned {
         panic_with_error!(e, CodePinError::CodeChanged)
     }
-    if RegistryClient::new(e, registry).is_revoked(&h) {
+    let reg = RegistryClient::new(e, registry);
+    if reg.is_revoked(&h) {
         panic_with_error!(e, CodePinError::Revoked)
+    }
+    if let Some(publisher) = trusted_publisher {
+        if reg.is_revoked_by(publisher, &h) {
+            panic_with_error!(e, CodePinError::Revoked)
+        }
     }
 }
 
@@ -91,7 +107,7 @@ impl Policy for CodePinPolicy {
         if contract != p.target {
             panic_with_error!(e, CodePinError::WrongContext)
         }
-        check_code(e, &contract, &p.pinned, &p.registry);
+        check_code(e, &contract, &p.pinned, &p.registry, &p.trusted_publisher);
     }
 
     fn install(e: &Env, params: CodePinParams, context_rule: ContextRule, smart_account: Address) {

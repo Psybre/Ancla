@@ -105,6 +105,7 @@ fn params(s: &S, pinned: &BytesN<32>) -> CodePinParams {
         target: s.jar.clone(),
         pinned: pinned.clone(),
         registry: s.registry_id.clone(),
+        trusted_publisher: None,
     }
 }
 
@@ -246,6 +247,32 @@ fn err_4_revoked() {
 }
 
 #[test]
+fn trusted_publisher_self_revoke_blocks_only_when_trusted() {
+    let s = setup();
+    let publisher = Address::generate(&s.env);
+    let r = rule(&s, 1, ContextRuleType::CallContract(s.jar.clone()));
+    let mut p = params(&s, &s.v1);
+    p.trusted_publisher = Some(publisher.clone());
+    s.policy.install(&p, &r, &s.account);
+    // before the self-revoke the call passes
+    assert_eq!(enforce(&s, call_ctx(&s, &s.jar), signers(&s), &r), Ok(()));
+    s.registry.self_revoke(&publisher, &s.v1);
+    assert_eq!(
+        enforce(&s, call_ctx(&s, &s.jar), signers(&s), &r),
+        Err(code(CodePinError::Revoked))
+    );
+}
+
+#[test]
+fn untrusted_publisher_self_revoke_is_ignored() {
+    let s = setup();
+    let publisher = Address::generate(&s.env);
+    let r = install(&s, &s.v1); // no trusted publisher
+    s.registry.self_revoke(&publisher, &s.v1);
+    assert_eq!(enforce(&s, call_ctx(&s, &s.jar), signers(&s), &r), Ok(()));
+}
+
+#[test]
 fn err_5_missing_signer() {
     let s = setup();
     let r = install(&s, &s.v1);
@@ -268,6 +295,7 @@ fn err_6_not_wasm() {
         target: sac.clone(),
         pinned: s.v1.clone(),
         registry: s.registry_id.clone(),
+        trusted_publisher: None,
     };
     s.policy.install(&p, &r, &s.account);
     assert_eq!(
@@ -339,6 +367,7 @@ fn state_changing_calls_require_the_accounts_auth() {
         target,
         pinned: BytesN::from_array(&env, &[1; 32]),
         registry: Address::generate(&env),
+        trusted_publisher: None,
     };
     assert!(policy.try_install(&p, &r, &acct).is_err());
     assert!(policy

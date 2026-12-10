@@ -26,6 +26,7 @@ fn setup_bypass() -> B {
         target: s.jar.clone(),
         pinned: s.v1.clone(),
         registry: s.registry.address.clone(),
+        trusted_publisher: None,
     };
     let policies = Map::<Address, Val>::from_array(&s.env, [(policy_id, params.into_val(&s.env))]);
     let r1 = s.acct_client.add_context_rule(

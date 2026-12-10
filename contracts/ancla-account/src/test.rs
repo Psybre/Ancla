@@ -157,6 +157,10 @@ pub(crate) fn check(s: &S, contexts: &[Context]) -> CheckResult {
     )
 }
 
+pub(crate) fn expect_ok(r: CheckResult) {
+    assert_eq!(r, Ok(()));
+}
+
 pub(crate) fn expect(r: CheckResult, code: PinError) {
     assert_eq!(r, Err(Ok(code)));
 }
@@ -445,4 +449,80 @@ fn admin_functions_require_the_accounts_own_auth() {
         .acct_client
         .try_set_guard(&Vec::new(&s.env), &Vec::new(&s.env))
         .is_ok());
+}
+
+// ---------- T-11: trusted publisher per pin ----------
+
+#[test]
+fn publisher_self_revoke_blocks_account_pin() {
+    let s = setup();
+    let publisher = Address::generate(&s.env);
+    s.acct_client.set_account_pin(&s.jar, &s.v1);
+    s.acct_client.set_pin_publisher(&s.jar, &publisher);
+    expect_ok(check(&s, &[ctx(&s.jar, "withdraw", &s.env)]));
+    s.registry.self_revoke(&publisher, &s.v1);
+    expect(
+        check(&s, &[ctx(&s.jar, "withdraw", &s.env)]),
+        PinError::AcctRevoked,
+    );
+}
+
+#[test]
+fn publisher_self_revoke_blocks_guard() {
+    let s = setup();
+    let publisher = Address::generate(&s.env);
+    let fns = Vec::from_array(&s.env, [Symbol::new(&s.env, "withdraw")]);
+    s.acct_client
+        .set_guard(&fns, &Vec::from_array(&s.env, [s.v1.clone()]));
+    s.acct_client.set_guard_publisher(&publisher);
+    s.registry.self_revoke(&publisher, &s.v1);
+    expect(
+        check(&s, &[ctx(&s.jar, "withdraw", &s.env)]),
+        PinError::GuardRevoked,
+    );
+}
+
+#[test]
+fn publisher_self_revoke_blocks_receiver_pin() {
+    let s = setup();
+    let publisher = Address::generate(&s.env);
+    let esc = escrow(&s, &s.jar);
+    s.acct_client.pin_receiver(&esc, &s.v1);
+    s.acct_client.set_receiver_publisher(&esc, &publisher);
+    s.registry.self_revoke(&publisher, &s.v1);
+    expect(
+        check(&s, &[ctx(&esc, "release_funds", &s.env)]),
+        PinError::RcvRevoked,
+    );
+}
+
+#[test]
+fn self_revoke_by_unrelated_publisher_or_without_publisher_is_ignored() {
+    let s = setup();
+    let publisher = Address::generate(&s.env);
+    let other = Address::generate(&s.env);
+    s.acct_client.set_account_pin(&s.jar, &s.v1);
+    // no publisher configured: self-revoke has no effect
+    s.registry.self_revoke(&publisher, &s.v1);
+    expect_ok(check(&s, &[ctx(&s.jar, "withdraw", &s.env)]));
+    // publisher configured, but a different one revoked
+    s.acct_client.set_pin_publisher(&s.jar, &other);
+    expect_ok(check(&s, &[ctx(&s.jar, "withdraw", &s.env)]));
+    // clear_publishers removes the trust
+    s.acct_client.set_pin_publisher(&s.jar, &publisher);
+    s.acct_client.clear_publishers();
+    expect_ok(check(&s, &[ctx(&s.jar, "withdraw", &s.env)]));
+    assert!(s.acct_client.publishers().0.is_empty());
+}
+
+#[test]
+fn publisher_admin_functions_require_the_accounts_own_auth() {
+    let s = setup();
+    let p = Address::generate(&s.env);
+    s.acct_client.set_pin_publisher(&s.jar, &p);
+    s.acct_client.set_guard_publisher(&p);
+    s.acct_client.set_receiver_publisher(&s.jar, &p);
+    let auths = s.env.auths();
+    assert!(auths.iter().all(|(a, _)| *a == s.acct));
+    assert_eq!(s.acct_client.publishers().2, Some(p));
 }
