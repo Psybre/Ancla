@@ -36,3 +36,6 @@ impl RevocationRegistry {
         e.storage().persistent().has(&Key::Revoked(wasm_hash))
     }
 }
+
+#[cfg(test)]
+mod test;
