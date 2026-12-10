@@ -2,10 +2,15 @@
 .env
 .env.*
 !.env.example
+*.env
 keys/
 *.key
+.keys/
+.keys-stellar/
 .stellar/
 
 # Builds y dependencias
 target/
 node_modules/
+app/dist
+.vercel/
