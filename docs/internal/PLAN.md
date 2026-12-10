@@ -170,6 +170,18 @@ Cuenta (`PinError`, comparte enum entre `pinned-account`, `code-guard-account` y
 | 111 | RcvNotContract | `pin_receiver` sobre un receptor que no es contrato Wasm | ❌ no |
 | 112 | RcvHashMismatch | `expected_hash` ≠ hash resuelto hoy del receptor | ❌ no |
 
+Registro v1 (`RegistryError`, T-10; gobernanza asimétrica, ver §4.8). Probados **solo en tests locales**, no on-chain:
+
+| # | Nombre | Cuándo |
+|---|---|---|
+| 201 | NotMember | quien llama a `suspend`/`propose_revoke`/`approve_revoke` no es miembro del consejo |
+| 202 | BadSuspension | `until_ledger` no está en el futuro o excede `max_suspend_ledgers` |
+| 203 | AlreadySuspended | ya hay una suspensión activa sobre ese hash (no se extiende) |
+| 204 | AlreadyRevoked | el hash ya está revocado de forma permanente |
+| 205 | AlreadyApproved | el miembro ya aprobó esa propuesta |
+| 206 | NoProposal | `approve_revoke` sin propuesta abierta |
+| 207 | BadConfig | constructor: sin miembros, duplicados, umbral fuera de 1..=N o suspensión máxima 0 |
+
 Todo lo marcado "no" necesita al menos un test local en el repo final (tarea T-03/T-04 de `AGENTS.md`). Cuidado: los números 101 a 112 son del contrato custom de la cuenta; los errores propios de OZ (`SmartAccountError`) tienen otro rango [NO VERIFICADO el rango exacto].
 
 ### 4.6 Restricciones técnicas que aprendimos (críticas para quien programe)

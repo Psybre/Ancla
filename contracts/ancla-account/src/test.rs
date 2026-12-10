@@ -47,6 +47,7 @@ impl MockEscrow {
 pub(crate) struct S {
     pub(crate) env: Env,
     pub(crate) owner: Address,
+    pub(crate) admin: Address,
     pub(crate) acct: Address,
     pub(crate) acct_client: PinnedAccountClient<'static>,
     pub(crate) registry: RevocationRegistryClient<'static>,
@@ -65,7 +66,10 @@ pub(crate) fn setup() -> S {
     let guardian = Address::generate(&env);
     let owner = Address::generate(&env);
 
-    let registry_id = env.register(RevocationRegistry, (&admin,));
+    let registry_id = env.register(
+        RevocationRegistry,
+        (Vec::from_array(&env, [admin.clone()]), 1u32, 100u32),
+    );
     let registry = RevocationRegistryClient::new(&env, &registry_id);
 
     let spring_id = env.register(Spring, (&admin, &guardian));
@@ -103,6 +107,7 @@ pub(crate) fn setup() -> S {
     S {
         env,
         owner,
+        admin,
         acct,
         acct_client,
         registry,
@@ -223,7 +228,7 @@ fn err_101_acct_code_changed() {
 fn err_102_acct_revoked() {
     let s = setup();
     s.acct_client.set_account_pin(&s.jar, &s.v1);
-    s.registry.revoke(&s.v1);
+    s.registry.propose_revoke(&s.admin, &s.v1);
     expect(
         check(&s, &[ctx(&s.jar, "withdraw", &s.env)]),
         PinError::AcctRevoked,
@@ -246,7 +251,7 @@ fn err_103_acct_not_wasm() {
 fn account_pin_applies_whatever_rule_is_selected() {
     let s = setup();
     s.acct_client.set_account_pin(&s.jar, &s.v1);
-    s.registry.revoke(&s.v1);
+    s.registry.propose_revoke(&s.admin, &s.v1);
     // Even a context for an unrelated function on the pinned contract is blocked.
     expect(
         check(&s, &[ctx(&s.jar, "tip", &s.env)]),
@@ -290,7 +295,7 @@ fn err_106_guard_revoked() {
     let fns = Vec::from_array(&s.env, [Symbol::new(&s.env, "withdraw")]);
     s.acct_client
         .set_guard(&fns, &Vec::from_array(&s.env, [s.v1.clone()]));
-    s.registry.revoke(&s.v1);
+    s.registry.propose_revoke(&s.admin, &s.v1);
     expect(
         check(&s, &[ctx(&s.jar, "withdraw", &s.env)]),
         PinError::GuardRevoked,
@@ -353,7 +358,7 @@ fn err_110_rcv_revoked() {
     let s = setup();
     let esc = escrow(&s, &s.jar);
     s.acct_client.pin_receiver(&esc, &s.v1);
-    s.registry.revoke(&s.v1);
+    s.registry.propose_revoke(&s.admin, &s.v1);
     expect(
         check(&s, &[ctx(&esc, "release_funds", &s.env)]),
         PinError::RcvRevoked,

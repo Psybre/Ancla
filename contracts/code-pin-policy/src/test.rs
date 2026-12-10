@@ -22,6 +22,7 @@ struct S {
     policy_id: Address,
     registry: RevocationRegistryClient<'static>,
     registry_id: Address,
+    admin: Address,
     spring: SpringClient<'static>,
     tag: String,
     v1: BytesN<32>,
@@ -37,7 +38,10 @@ fn setup() -> S {
     env.ledger().with_mut(|l| l.timestamp = 1_000_000);
     let admin = Address::generate(&env);
     let guardian = Address::generate(&env);
-    let registry_id = env.register(RevocationRegistry, (&admin,));
+    let registry_id = env.register(
+        RevocationRegistry,
+        (Vec::from_array(&env, [admin.clone()]), 1u32, 100u32),
+    );
     let registry = RevocationRegistryClient::new(&env, &registry_id);
     let spring_id = env.register(Spring, (&admin, &guardian));
     let spring = SpringClient::new(&env, &spring_id);
@@ -65,6 +69,7 @@ fn setup() -> S {
         policy_id,
         registry,
         registry_id,
+        admin,
         spring,
         tag,
         v1,
@@ -233,7 +238,7 @@ fn err_3_code_changed() {
 fn err_4_revoked() {
     let s = setup();
     let r = install(&s, &s.v1);
-    s.registry.revoke(&s.v1);
+    s.registry.propose_revoke(&s.admin, &s.v1);
     assert_eq!(
         enforce(&s, call_ctx(&s, &s.jar), signers(&s), &r),
         Err(code(CodePinError::Revoked))

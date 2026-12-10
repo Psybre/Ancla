@@ -84,7 +84,7 @@ fn downgrade_to_a_revoked_hash_is_blocked_by_the_account() {
     s.acct_client.set_account_pin(&s.jar, &s.v1);
     flip(&s);
     // Mainspring accepts proposing the old hash again (no downgrade protection)...
-    s.registry.revoke(&s.v1);
+    s.registry.propose_revoke(&s.admin, &s.v1);
     assert!(s.spring.try_propose(&s.tag, &s.v1).is_ok());
     s.env.ledger().with_mut(|l| l.timestamp += 11);
     s.spring.execute(&s.tag);

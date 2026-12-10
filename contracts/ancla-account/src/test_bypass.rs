@@ -79,7 +79,7 @@ fn policy_alone_is_bypassed_by_an_alternate_rule_without_account_pin() {
     // Mainspring flips to v2; the user re-pins the policy to v2; then v2 is revoked.
     flip(&b.s);
     b.policy.repin(&b.s.acct, &1, &b.s.v2);
-    b.s.registry.revoke(&b.s.v2);
+    b.s.registry.propose_revoke(&b.s.admin, &b.s.v2);
     // Rule 1 (with the policy): blocked, CodePinError::Revoked = 4.
     assert_eq!(as_agent(&b, 1), contract_err(4));
     // Control (documents the limit): the same agent through rule 2 sails through. BYPASS.
@@ -91,7 +91,7 @@ fn account_level_pin_closes_the_bypass_with_102() {
     let b = setup_bypass();
     flip(&b.s);
     b.policy.repin(&b.s.acct, &1, &b.s.v2);
-    b.s.registry.revoke(&b.s.v2);
+    b.s.registry.propose_revoke(&b.s.admin, &b.s.v2);
     assert_eq!(as_agent(&b, 2), Ok(())); // bypass still open
     b.s.acct_client.set_account_pin(&b.s.jar, &b.s.v2);
     // PinError::AcctRevoked = 102, whichever rule the signer selects.
