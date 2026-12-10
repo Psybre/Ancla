@@ -18,3 +18,4 @@ app/dist
 # soroban-sdk testutils snapshots
 test_snapshots/
 deployments/*.bak.json
+deployments/act-state.json
