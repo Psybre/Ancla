@@ -4,6 +4,7 @@ members = [
     "contracts/revocation-registry",
     "contracts/code-pin-policy",
     "contracts/ancla-account",
+    "contracts/webauthn-verifier",
 ]
 
 [workspace.package]
