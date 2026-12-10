@@ -903,6 +903,7 @@ Estados permitidos: `Pasa`, `Falla esperada (código leído)`, `Falla esperada (
 - [ ] Capturas de confirmación de envío guardadas.
 
 ## 10. Historial de este documento
+- 10-dic-2026, 3:22 p. m. (hora de Costa Rica): Esteban confirmó que está inscrito en Build Your Bridge y que tiene perfil de Stellar Passport (D-2).
 - 10-dic-2026, 3:18 p. m. (hora de Costa Rica): Esteban decidió que https://github.com/Psybre/Ancla.git se queda público. La regla de repo privado queda reemplazada para ese repo. Sigue prohibido vincular a Esteban, ZEEK o Dev3pack.
 - 10-dic-2026, 3:10 p. m. (hora de Costa Rica): Cursor, T-02. Se agregó la regla 1.1.9 (ninguna IA como autora o coautora; el zip del semilla no la traía). Estructura de §3.1 creada. El semilla queda en `reference/poc/` porque Esteban pidió versionarlo ahí.
 - 10-dic-2026, 3:00 p. m. (hora de Costa Rica): confirmación de Esteban: todo lo de llaves, secretos, identidades de stellar, fondeo y variables de entorno es de Cursor (llaves nuevas; las de las pruebas anteriores no se reutilizan ni se transfieren). Se verificó que el repo https://github.com/Psybre/Ancla.git es **público** y ya contiene `AGENTS.md` y `PLAN.md`. No se hizo push de la versión actualizada (sin acceso de escritura desde esta máquina; además sobrescribiría los archivos existentes).

@@ -8,11 +8,11 @@ Registro de D-x. Plantilla: AGENTS.md §8.3.
 - Motivo: Esteban rechazó pasar el repo a privado.
 - Impacto en tareas: las IAs pueden pushear a `Psybre/Ancla`. El default de PLAN §14 que pedía repo privado hasta el 19-dic queda reemplazado por esta decisión.
 
-## D-2 — Inscripción en la hackathon y Passport (2026-12-10 3:08 p. m. CR)
-- Decisión: [NO VERIFICADO]. No hay confirmación en este chat de que el registro de Build Your Bridge ni el perfil de Stellar Passport existan.
-- Quién decidió: pendiente de Esteban. El default de PLAN §14 era que Esteban lo confirmara hoy.
-- Motivo: Esteban pidió hacer lo previo y empezar T-02 sin contestar D-2.
-- Impacto en tareas: T-02 no se bloqueó por esa instrucción. Si no está inscrito, hay que parar antes de la entrega (T-25) y replantear.
+## D-2 — Inscripción en la hackathon y Passport (2026-12-10 3:22 p. m. CR)
+- Decisión: Esteban está inscrito en Build Your Bridge y tiene perfil de Stellar Passport.
+- Quién decidió: Esteban, en el chat del 10-dic-2026, 3:22 p. m. CR.
+- Motivo: lo confirmó él. No hay captura en el repo; la fuente es su palabra.
+- Impacto en tareas: la entrega del 20-dic sigue en pie. No hay que replantear el plan por inscripción.
 
 ## D-3 — Idioma del README y del deck (2026-12-10 3:08 p. m. CR)
 - Decisión: Inglés como idioma principal, con resumen en español.

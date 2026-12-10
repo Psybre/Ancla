@@ -60,7 +60,7 @@ Fuentes: página oficial de Rise In (https://www.risein.com/programs/build-your-
 - Gana quien usa una primitiva real de Stellar con un usuario concreto; pesa mucho la demo viva (mejor en mainnet), repo pulido (CI, README, video) y los módulos de infraestructura también ganan.
 - Nodus (compensación de deudas) ya ganó con este organizador; no es relevante para Ancla.
 
-⚠️ **D-1 resuelta (10-dic-2026, 3:18 p. m. CR):** el repo de trabajo se queda público. Sigue prohibido vincular a Esteban, ZEEK o Dev3pack. Passport y la inscripción son D-2, todavía sin confirmar.
+⚠️ **D-1 resuelta (10-dic-2026, 3:18 p. m. CR):** el repo de trabajo se queda público. Sigue prohibido vincular a Esteban, ZEEK o Dev3pack. **D-2 resuelta (10-dic-2026, 3:22 p. m. CR):** Esteban confirmó inscripción en Build Your Bridge y perfil de Stellar Passport.
 
 ---
 
@@ -468,7 +468,7 @@ Defaults propuestos (si Esteban no contesta, los agentes usan el default y lo re
 | ID | Decisión | Default propuesto |
 |---|---|---|
 | D-1 | ¿El repo de trabajo se queda público? | **Decidido el 10-dic-2026, 3:18 p. m. CR: sí, https://github.com/Psybre/Ancla.git se queda público.** Identidad de commits: Psybre. No usar el nombre de la organización ZEEKCR ni el nombre real de Esteban. |
-| D-2 | ¿Confirmaste que quedaste inscrito en la hackathon y en Passport? (el registro cerró entre el 7 y el 9-dic; hay una inconsistencia en la página) | Esteban lo confirma hoy |
+| D-2 | ¿Confirmaste que quedaste inscrito en la hackathon y en Passport? | **Decidido el 10-dic-2026, 3:22 p. m. CR: sí.** Inscripción en Build Your Bridge y perfil de Stellar Passport, confirmados por Esteban. |
 | D-3 | Idioma del README y deck | Inglés como principal (jurado SDF/OZ), con resumen en español (Stellar Chile) |
 | D-4 | Modelo de gobernanza del registro (sección 4.8) | La propuesta de la sección 4.8 |
 | D-5 | ¿Se hace stretch en mainnet (S-02)? Implica XLM real y riesgo | No, salvo que el 14-dic esté en verde |
