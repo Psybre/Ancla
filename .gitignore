@@ -17,3 +17,4 @@ app/dist
 
 # soroban-sdk testutils snapshots
 test_snapshots/
+deployments/*.bak.json
