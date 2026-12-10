@@ -4,6 +4,9 @@
 >
 > Versión: 10-dic-2026, 1:02 p. m. (hora de Costa Rica, UTC-6). Autor: Grok Bot, con base en las pruebas y verificaciones hechas el 10-dic-2026.
 > Dueño del proyecto y única persona del equipo: Esteban (compite solo).
+> **Repo:** https://github.com/Psybre/Ancla.git (privado hasta la entrega; no vincular a Esteban antes de la entrega, ver D-1).
+> ⚠️ **Visibilidad real del repo (verificada el 10-dic-2026, ~3:00 p. m. hora de CR, vía API de GitHub):** https://github.com/Psybre/Ancla.git es **PÚBLICO** y ya contiene `AGENTS.md` y `PLAN.md` en la raíz (commit `c3ca9737`, "Add AGENTS.md and PLAN.md."). Estos documentos se escribieron como **internos** (estrategia, reglas de confidencialidad, nombres de organizaciones). **Esteban debe decidir** si los deja públicos, los mueve o los recorta. No se sobrescribió nada en el repo.
+> **Paquete semilla:** `ancla-seed.zip` (✅ hecho el 10-dic-2026): `AGENTS.md`, `PLAN.md` y `reference/poc/` (prototipo probado en testnet).
 
 **Leyenda de este documento**
 
@@ -32,7 +35,7 @@ Regla de oro: **no inventes resultados, citas, enlaces ni probabilidades.** Si a
 9. **Corte interno:** 14-dic funcionalidad completa en testnet; 15-dic a 19-dic documentación, video y buffer; meta de entrega: **19-dic** (el 20 queda de reserva).
 10. **Nota honesta de Grok Bot:** ≈6,6/10 con rúbrica *no oficial*. No hay probabilidades de ganar.
 11. **Reglas duras:** repos privados, nada público antes de tiempo, no vincular a Esteban/ZEEK/Dev3pack antes de la entrega, **nunca imprimir llaves privadas**, no contactar a nadie ni publicar sin aprobación.
-12. **Siguiente acción concreta:** tareas T-00 y T-01 de `AGENTS.md` (hoy 10-dic).
+12. **Siguiente acción concreta:** T-00 (confirmaciones de Esteban) y copiar el paquete semilla `ancla-seed.zip` (T-01, ✅ hecho) al repo `Psybre/Ancla`; luego T-02 (Cursor).
 
 ---
 
@@ -338,7 +341,7 @@ Costos: `pin_receiver` ≈ 4,2 M instr.; `release_funds` autorizado ≈ 4,9 M in
 ### 8.5 Estado actual de testnet (se va a REDESPLEGAR; no depender de esto)
 - **Día 1 (flota/política):** Spring `CABOIFJGQ4WM7Q5XIJ3IOYVGAGMQNEUPYD3EMBJX3PYB357746HJ2CCP`; registro `CASC7K2DM4JJVSHVYU3J3MCYYXKQJSFDQE5QFV6J64HMZRBGDR4UWFRG`; verifier ed25519 `CAY2LIMWABNDPKGU6WUGE4RFP32ZC4YYXJZ65LEJ2XLZYVAJSYPHGJZQ`; política `CA2RRIF4WX65ZFUVPT52HUAZ5YLSOZUYR7DFROGOIUDJ7NKRXHUK2CPQ`; cuenta `CCDL7TIAH53AT2KFOHHMYCNUN4IK3KJ55GWEVYWA7KEK7JOFE4EOMLBC`; jar1 `CDX57RWZQSG4L2BBXTJOVE54UHN4N2BNVPW6D3V6IBSSYSTNH2PEFUIT`; jar2 `CAM66EOK2VT4VIUYRNLTVIHUBT6UZFSRYNRRDOS7NFSBLGJZ6T7CZ7PS`. El tag "tipjar" apunta a B y B está revocado; jar2 quedó pineada a B con `pin()`; la cuenta tiene las reglas 0 (dueño), 1 (agente + code_pin=B) y 2 ("agent-any", sin política) y el pin de cuenta jar1→B.
 - **TW:** direcciones en 8.3 y 8.4. Quedan escrows de prueba (E, E3, E4, E5, E6; E3 y E4 se consumieron en experimentos fallidos de forzado).
-- Testnet: la página oficial dice "There are no more resets scheduled for 2026" (verificado 8-dic). El **estado de prueba es desechable**: la demo final la desplegará limpia **Cursor** con un script (T-08); Grok Bot la valida de forma independiente (T-09).
+- Testnet: la página oficial dice "There are no more resets scheduled for 2026" (verificado 8-dic). El **estado de prueba es desechable**: la demo final la desplegará limpia **Cursor** con un script (T-08); ChatGPT o Claude chat la valida de forma independiente (T-09).
 - Archivos de estado del probe (`state.json`, `tw-state.json`) están en la carpeta de pruebas; **las llaves están en `ancla-probe/keys/` y NO se tocan ni se muestran**.
 
 ---
@@ -347,7 +350,8 @@ Costos: `pin_receiver` ≈ 4,2 M instr.; `release_funds` autorizado ≈ 4,9 M in
 El detalle tarea por tarea está en `AGENTS.md`. Resumen:
 - **Cursor** (modo agente, con acceso a la terminal de la compu de Esteban) es dueño de **todo el montaje/infraestructura**: crear el repo local privado y su estructura; generar las llaves de testnet con `stellar keys generate --network testnet` (fondeo con Friendbot; las lee del keystore de stellar; nunca muestra secretos); deploys de contratos a testnet y **redeploy limpio**; scripts de setup; variables de entorno; proyecto y deploy en **Vercel** vía Vercel CLI (Esteban solo aprueba `vercel login` una vez). Además conserva la **UI y el cliente passkey**.
 - **Claude Code** queda enfocado en **código de contratos Rust/Soroban, tests y scripts de los actos de la demo**. Escribe los scripts; **Cursor los ejecuta/despliega**.
-- **Grok Bot** queda como **validación independiente**, investigación y verificación de afirmaciones. **No hace redeploys**: valida lo que Cursor desplegó (lecturas por RPC y eventos de diagnóstico).
+- **Validación independiente:** **ChatGPT o Claude chat** revisan los enlaces de stellar.expert/tx que reporte Cursor (y `EVIDENCIA.md`). Es lo más práctico: no necesita terminal ni llaves, y los enlaces de testnet son públicos. **Revisión adversarial de la gobernanza** y **verificación de afirmaciones** del README/pitch: **ChatGPT**. **Auditoría final de secretos/privacidad:** **Cursor** (gitleaks o similar) + checklist manual de Esteban.
+- **Grok Bot:** **consultor opcional a demanda**; Esteban ya no lo usa dentro del flujo. Armó el paquete semilla (T-01, ✅ hecho el 10-dic); Esteban lo copia al repo.
 - **Claude (chat):** README, deck, guion. **ChatGPT:** revisión crítica tipo jurado. **Esteban:** decisiones, passkey real, grabar el video, aprobar `vercel login` una vez, entrega.
 - **Base de datos:** **Ancla no necesita base de datos**; el estado vive **on-chain**. No se agrega una sin justificación y sin aprobación de Esteban.
 - **Vercel:** el deploy deja una URL pública; recomendación de hacerlo en los últimos días o usar Deployment Protection en previews. Esteban dijo que no le preocupa tanto la exposición ("es una hacka"): es una recomendación, **no un bloqueo**.
@@ -360,11 +364,11 @@ Convención: "Día N" del plan ≠ día del mes. El día 1 fue el 10-dic. Las ta
 
 | Fecha | Día | Objetivo | Tareas | Criterio de salida del día |
 |---|---|---|---|---|
-| **Jue 10-dic** (tarde) | 1 ✅ + preparación | Día 1 hecho. Preparar repo y traspaso | T-00, T-01 | Decisiones contestadas por Esteban (el repo local privado lo crea Cursor en T-02); paquete semilla sin llaves entregado; decisiones D-1…D-8 contestadas o con default |
+| **Jue 10-dic** (tarde) | 1 ✅ + preparación | Día 1 hecho. Preparar repo y traspaso | T-00, T-01 | Decisiones contestadas por Esteban (el repo local privado lo crea Cursor en T-02); paquete semilla `ancla-seed.zip` ✅ hecho (Grok Bot) y copiado al repo por Esteban; decisiones D-1…D-8 contestadas o con default |
 | **Vie 11-dic** | 2 | Repo propio compila; cuenta consolidada con tests locales; **signer passkey/WebAuthn**; `valid_until` en la regla del agente; **redeploy limpio** | T-02 (Cursor), T-02b, T-03, T-04, T-05, T-06, T-07, T-26 (Cursor), T-08 (Cursor ejecuta), T-09 (Grok Bot valida) | Un script despliega todo desde cero en testnet; una tx de agente se autoriza con un passkey real (o, si el navegador no está disponible aún, con firma WebAuthn de prueba verificada por el verifier on-chain); tests locales verdes |
 | **Sáb 12-dic** | 3 | **Gobernanza asimétrica de revocación** + eventos; tests de ataque | T-10, T-11, T-12 | Autorrevocación del publicador, suspensión 1-de-N con vencimiento y revocación M-de-N funcionan en tests locales y en testnet; informe de revisión adversarial |
 | **Dom 13-dic** | 4 | **UI + guiones de demo**: actos 1–3 reproducibles por CLI y por UI | T-13, T-14, T-15 | La UI muestra "firma pendiente → upgrade → bloqueada → repin consciente" y el acto TW; el CLI repite los actos sin intervención |
-| **Lun 14-dic** | 4b = **CORTE INTERNO** | Ensayo end-to-end completo sobre un redeploy limpio; congelar funcionalidad | T-16 (redeploy: Cursor), T-17 (validación: Grok Bot) | Demo completa grabable en testnet (permiso → A→B → bloqueo → repin → revocación → bypass cerrado → TW receptor fijado). **Si no corre end-to-end: aplicar criterio de abandono (sección 12)** |
+| **Lun 14-dic** | 4b = **CORTE INTERNO** | Ensayo end-to-end completo sobre un redeploy limpio; congelar funcionalidad | T-16 (redeploy: Cursor), T-17 (validación: ChatGPT o Claude chat) | Demo completa grabable en testnet (permiso → A→B → bloqueo → repin → revocación → bypass cerrado → TW receptor fijado). **Si no corre end-to-end: aplicar criterio de abandono (sección 12)** |
 | **Mar 15-dic** | 5 | README, deck, guion, límites conocidos | T-18, T-19, T-20 | README en inglés (+ español) revisado; deck de ≤10 diapositivas; guion cronometrado |
 | **Mié 16-dic** | 5b | Revisión crítica externa y video v1 | T-21, T-22 | Lista de objeciones respondidas; video v1 grabado |
 | **Jue 17 – vie 18-dic** | Buffer | Arreglos, video final, ensayo de entrega, verificar cuentas | T-23, T-24, T-27 (Vercel, Cursor) | Checklist de entrega en verde (excepto el paso público) |
@@ -464,14 +468,14 @@ Defaults propuestos (si Esteban no contesta, los agentes usan el default y lo re
 
 | ID | Decisión | Default propuesto |
 |---|---|---|
-| D-1 | Passport exige GitHub conectado y repo público, pero la regla dice "no vincular a Esteban/ZEEK/Dev3pack antes de la entrega". ¿Desde qué cuenta de GitHub se crea el repo privado y cuándo se hace público? | Repo **privado** en la cuenta personal de Esteban hasta el 19-dic; publicar en T-25, con su aprobación escrita, un repo público **nuevo** creado desde un snapshot limpio (sin historial, sin `AGENTS.md` ni `docs/internal/`, que contienen estrategia y nombres internos). No usar el nombre de la organización ZEEKCR |
+| D-1 | Passport exige GitHub conectado y repo público, pero la regla dice "no vincular a Esteban/ZEEK/Dev3pack antes de la entrega". ¿Desde qué cuenta de GitHub se crea el repo privado y cuándo se hace público? | El repo de trabajo de Esteban es **https://github.com/Psybre/Ancla.git** (Psybre = su usuario de GitHub). Mantenerlo **privado** hasta el 19-dic [confirmar visibilidad]; publicar en T-25, con su aprobación escrita, un repo público **nuevo** creado desde un snapshot limpio (sin historial, sin `AGENTS.md` ni `docs/internal/`, que contienen estrategia y nombres internos). No usar el nombre de la organización ZEEKCR |
 | D-2 | ¿Confirmaste que quedaste inscrito en la hackathon y en Passport? (el registro cerró entre el 7 y el 9-dic; hay una inconsistencia en la página) | Esteban lo confirma hoy |
 | D-3 | Idioma del README y deck | Inglés como principal (jurado SDF/OZ), con resumen en español (Stellar Chile) |
 | D-4 | Modelo de gobernanza del registro (sección 4.8) | La propuesta de la sección 4.8 |
 | D-5 | ¿Se hace stretch en mainnet (S-02)? Implica XLM real y riesgo | No, salvo que el 14-dic esté en verde |
 | D-6 | Nombre público del proyecto | "Ancla" (verificar que no choque con otro proyecto del evento [NO VERIFICADO]) |
 | D-7 | Licencia del repo | MIT o Apache-2.0 (como OZ y Mainspring) |
-| D-8 | ¿Qué IAs tienen acceso a qué máquina? Las llaves de testnet nunca se comparten por chat | **Cursor** genera las llaves de testnet en la compu de Esteban (keystore de stellar, Friendbot) y es dueño de la infra; las demás IAs que necesiten testnet usan **llaves propias generadas localmente** (sección de reglas de `AGENTS.md`) |
+| D-8 | ¿Qué IAs tienen acceso a qué máquina? Las llaves de testnet nunca se comparten por chat | **Cursor** genera las llaves de testnet en la compu de Esteban (keystore de stellar, Friendbot) y es dueño de la infra; las demás IAs **no tocan llaves**: si una tarea necesita una tx firmada en testnet, la ejecuta Cursor |
 
 ---
 
@@ -479,7 +483,7 @@ Defaults propuestos (si Esteban no contesta, los agentes usan el default y lo re
 
 1. **Repos privados** hasta la entrega (T-25). `PLAN.md` y `AGENTS.md` son **internos**: no deben aparecer en el repo público (contienen estrategia, reglas y nombres de organizaciones). Nada de gists, pushes públicos, posts, issues ni PRs públicos antes de tiempo.
 2. **No vincular** a Esteban, ZEEK ni Dev3pack con este proyecto antes de la entrega (ni en commits públicos, ni en perfiles, ni en el README previo a la entrega). Ver D-1.
-3. **Llaves privadas: nunca imprimirlas, pegarlas en chats, commitearlas ni mostrarlas.** Carpetas **no tocar / no mostrar**: `ancla-probe/keys/` y `plazo-poc/rewind/keys/` (en la caja de Grok Bot). Las llaves nuevas de cada IA se generan localmente, solo testnet, en un archivo ignorado por git (`.gitignore`), y se fondean **solo con friendbot**.
+3. **Llaves privadas: nunca imprimirlas, pegarlas en chats, commitearlas ni mostrarlas.** Carpetas **no tocar / no mostrar**: `ancla-probe/keys/` y `plazo-poc/rewind/keys/` (en la caja de Grok Bot). **Confirmación de Esteban (10-dic, 3:00 p. m. hora de CR): todo lo de llaves, secretos, identidades de stellar, fondeo y variables de entorno es de Cursor.** Cursor genera **llaves nuevas** de testnet (fondeo **solo con Friendbot**) y hace el redeploy limpio; **las llaves de las pruebas de Grok Bot no se reutilizan ni se transfieren**. Ninguna otra IA tiene tareas que toquen llaves.
 4. **No contactar a nadie** (organizadores, jurado, autores de Mainspring, TW, OZ, etc.) ni publicar sin aprobación explícita de Esteban.
 5. Búsquedas web: **solo genéricas**; no pegar diseño ni código privado en buscadores ni en foros.
 6. **No inventar** datos, citas, enlaces, números ni probabilidades. Lo no confirmado se marca [NO VERIFICADO].

@@ -1,0 +1,11 @@
+# Secretos y llaves
+.env
+.env.*
+!.env.example
+keys/
+*.key
+.stellar/
+
+# Builds y dependencias
+target/
+node_modules/

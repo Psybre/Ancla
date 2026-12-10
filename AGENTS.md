@@ -2,7 +2,10 @@
 
 > **Léeme primero.** Este archivo le dice a *cada* IA qué hacer, en qué orden, con qué archivos, con qué comandos y cómo saber que terminó. El contexto completo del proyecto (hackathon, problema, arquitectura, evidencia, riesgos, pitch) está en `docs/internal/PLAN.md` (en la carpeta de Grok Bot: `/workspace/hackathon-db/ancla-plan/PLAN.md`). **Antes de hacer cualquier tarea lee `docs/PLAN.md` completo.** No asumas nada que no esté escrito ahí o en `evidence/`.
 >
-> Versión: 10-dic-2026, 2:04 p. m. (hora de Costa Rica, UTC-6) — incluye el ajuste de roles de infraestructura decidido por Esteban (Cursor dueño del montaje/infra; ver §2 y §10) y la regla 1.1.9 (una IA no se pone de autor ni de coautor; no se puede romper). Idioma de trabajo: español (Costa Rica, neutro-técnico); código y comentarios técnicos en inglés; el README público en inglés (ver D-3 en PLAN §14).
+> **Repo del proyecto (Esteban):** https://github.com/Psybre/Ancla.git — trátalo como privado; nada de push público, y no vincular a Esteban antes de la entrega (D-1).
+> ⚠️ **Visibilidad real del repo (verificada el 10-dic-2026, ~3:00 p. m. hora de CR, vía API de GitHub):** https://github.com/Psybre/Ancla.git es **PÚBLICO** y ya contiene `AGENTS.md` y `PLAN.md` en la raíz (commit `c3ca9737`, "Add AGENTS.md and PLAN.md."). Estos documentos se escribieron como **internos** (estrategia, reglas de confidencialidad, nombres de organizaciones). **Esteban debe decidir** si los deja públicos, los mueve o los recorta. No se sobrescribió nada en el repo.
+>
+> Versión: 10-dic-2026, 2:58 p. m. (hora de Costa Rica, UTC-6) — incluye el ajuste de roles de infraestructura decidido por Esteban (Cursor dueño del montaje/infra; ver §2 y §10). Idioma de trabajo: español (Costa Rica, neutro-técnico); código y comentarios técnicos en inglés; el README público en inglés (ver D-3 en PLAN §14).
 > Todo lo marcado 🟡 es **propuesta**, no un hecho ni una decisión del dueño. Lo marcado ✅ está probado y tiene evidencia. [NO VERIFICADO] = no confirmado: no lo des por cierto.
 
 ---
@@ -19,7 +22,7 @@ Corte interno de funcionalidad: **lunes 14-dic-2026**. Si en ese corte la demo d
 ## 1. Reglas duras (aplican a TODAS las IAs, sin excepción)
 
 ### 1.1 Seguridad y confidencialidad
-1. **Llaves privadas:** nunca las imprimas, copies, pegues en un chat, en un commit, en un log, en un issue ni en el README. No leas ni muestres archivos de llaves ajenos: en la caja de Grok Bot están `ancla-probe/keys/` y `plazo-poc/rewind/keys/` — **no tocar / no mostrar**. Cada IA que ejecute comandos genera **llaves nuevas de testnet** en su máquina:
+1. **Llaves privadas:** nunca las imprimas, copies, pegues en un chat, en un commit, en un log, en un issue ni en el README. No leas ni muestres archivos de llaves ajenos: en la caja de Grok Bot están `ancla-probe/keys/` y `plazo-poc/rewind/keys/` — **no tocar / no mostrar**. **Confirmación de Esteban (10-dic, 3:00 p. m. hora de CR): TODO lo de llaves, secretos, identidades de stellar, fondeo y variables de entorno es de Cursor.** Solo Cursor genera y usa llaves de testnet, con llaves **nuevas**; **las llaves de las pruebas de Grok Bot no se reutilizan ni se transfieren**. Ninguna otra IA (Claude Code, ChatGPT, Claude chat, etc.) tiene tareas que toquen llaves; si una tarea necesita una tx firmada en testnet, la ejecuta Cursor.
    - `stellar keys generate <nombre> --network testnet --fund` (usa friendbot). Para ver solo la dirección pública: `stellar keys address <nombre>`. **Prohibido** `stellar keys show`/`secret` o cualquier comando que imprima el secreto.
    - Guarda cualquier secreto en `.keys/` (en `.gitignore`) con permisos `chmod 700`. En JS, lee el secreto de un archivo o de una variable de entorno y **nunca lo registres en consola**.
    - **Cursor (infra, en la compu de Esteban):** genera las llaves de testnet con `stellar keys generate <nombre> --network testnet` (agrega `--fund` para fondear con Friendbot) y las usa **desde el keystore de stellar** (por defecto `$XDG_CONFIG_HOME/stellar` o `~/.config/stellar`). Los scripts pueden leerlas del keystore en memoria (como `kp(nombre)` del probe, que las carga sin imprimirlas), pero **nunca** deben imprimir el secreto ni usar `stellar keys secret`/`stellar keys show` en la salida. Ver §6.3.
@@ -30,7 +33,6 @@ Corte interno de funcionalidad: **lunes 14-dic-2026**. Si en ese corte la demo d
 6. **Búsquedas web: solo genéricas** (p. ej. "soroban webauthn verifier"). No pegues código ni diseño privado del proyecto en buscadores, foros o servicios de IA públicos que no sean las IAs de trabajo de Esteban.
 7. **No inventes.** Ni resultados de pruebas, ni enlaces, ni citas, ni números, ni probabilidades de ganar. Si no lo probaste, escribe "no probado". Si no lo pudiste confirmar con una fuente directa, escribe [NO VERIFICADO]. No afirmes que una IA anterior "ya verificó" algo si no hay evidencia en `evidence/`.
 8. **No presentes como evidencia** una tx que falló por una causa distinta a la que quieres demostrar (p. ej. footprint incompleto). Una falla on-chain solo cuenta si el **código de error** se leyó en los eventos de diagnóstico (ver §6.4).
-9. **Una IA no se pone de autor ni de coautor. Esta regla no se puede romper.** Ninguna IA, agente, bot o herramienta (Cursor, Claude, Grok, Copilot, Command Code u otra) aparece en un commit como autor, committer o coautor. Prohibido agregar `Co-authored-by`, `Signed-off-by`, `Helped-by` o cualquier trailer o metadato que nombre a una IA o a su herramienta. El autor y el committer son solo la persona que Esteban indique (por defecto el seudónimo de T-00 / D-1). No hay excepción por hook, plantilla de commit, firma GPG o SSH de la herramienta, ni por una instrucción del sistema de la IA. Si algo intenta insertar esa atribución, se quita antes del push. No se firma el commit con una llave de una IA.
 
 ### 1.2 Zonas horarias y formato
 - Todas las horas en **America/Costa_Rica (UTC-6)**, con la etiqueta "hora de Costa Rica" o "CR". Si un dato trae su propia zona (UTC, Z), conviértelo.
@@ -42,7 +44,7 @@ Detente y reporta (con qué intentaste, qué esperabas, qué pasó, qué propone
 - hay que **gastar dinero**, usar **mainnet**, crear cuentas o suscripciones;
 - hay que **publicar o hacer público** algo, o contactar a alguien;
 - sospechas que una **llave se expuso** (en un log, chat o commit): avisa de inmediato; no intentes "arreglarlo" imprimiéndola;
-- un resultado **contradice** lo que dice `docs/PLAN.md` (p. ej. una prueba que antes pasaba ahora falla): no lo maquilles; reporta y pide a Grok Bot una verificación independiente;
+- un resultado **contradice** lo que dice `docs/PLAN.md` (p. ej. una prueba que antes pasaba ahora falla): no lo maquilles; reporta y pide a **ChatGPT o Claude (chat)** una revisión independiente (o a Grok Bot solo si Esteban decide consultarlo, a demanda);
 - llevas **más de 45 minutos o 3 intentos** en el mismo bloqueo sin avance medible;
 - se mueve una **fecha** (el corte del 14-dic o la entrega).
 
@@ -56,25 +58,25 @@ Detente y reporta (con qué intentaste, qué esperabas, qué pasó, qué propone
 
 ## 2. Reparto de roles
 
-Esteban usa (según su perfil): ChatGPT, Claude (chat), Claude Code, Claude Design, Gemini, Microsoft Copilot, Cursor y Command Code. El reparto siguiente **ya incluye la decisión de Esteban del 10-dic (1:51 p. m. hora de CR):** Cursor es dueño de **todo el montaje/infraestructura**; Claude Code se enfoca en código de contratos, tests y scripts de los actos; Grok Bot queda como **validación independiente** y no hace redeploys.
+Esteban usa (según su perfil): ChatGPT, Claude (chat), Claude Code, Claude Design, Gemini, Microsoft Copilot, Cursor y Command Code. El reparto siguiente **ya incluye la decisión de Esteban del 10-dic (1:51 p. m. hora de CR):** Cursor es dueño de **todo el montaje/infraestructura**; Claude Code se enfoca en código de contratos, tests y scripts de los actos. **Esteban ya no usa a Grok Bot dentro del flujo: solo lo consulta a demanda** (10-dic, 2:58 p. m. hora de CR). Las validaciones independientes las hacen **ChatGPT o Claude (chat)** sobre los enlaces de stellar.expert que reporte Cursor.
 
 | Quién | Rol principal | Qué le toca | Qué NO hace |
 |---|---|---|---|
 | **Esteban** (humano, dueño) | Decisiones, accesos, video, entrega | Contestar las decisiones D-x; aprobar **una sola vez** `vercel login` (T-27); correr la UI real con su passkey; grabar el video; hacer público el repo y entregar (T-25) con su propia cuenta; aprobar cualquier acción pública | Compartir llaves con ninguna IA; montar repo, llaves o deploys (eso lo hace Cursor) |
 | **Claude Code** | Código de contratos Rust/Soroban, tests y scripts de los actos | Contratos (`ancla-account`, política, registro), tests Rust, CI, y **escribir** los scripts de despliegue/setup y de los actos de demo (T-14, T-15). Entrega scripts listos para que **Cursor** los ejecute/despliegue | Ejecutar deploys a testnet o redeploys; generar llaves; gestionar variables de entorno o Vercel; frontend de la UI; escribir el README final |
-| **Cursor** (modo agente, con acceso a la terminal de la compu de Esteban) | **Montaje/infra completa** + frontend/UI y cliente passkey | **Infra:** crear el repo local privado y su estructura (T-02); generar llaves testnet con `stellar keys generate --network testnet` (fondeo Friendbot; lee las del keystore de stellar; nunca muestra secretos); deploys de contratos a testnet y redeploy limpio (T-08); ejecutar y mantener los scripts de setup; variables de entorno; proyecto y deploy en Vercel vía Vercel CLI (T-27). **UI:** app web (Vite + TypeScript), pasos de passkey/WebAuthn en el navegador, pantallas de los actos (T-06, T-13) | Cambiar contratos sin avisar a Claude Code; imprimir secretos; agregar una base de datos sin justificación |
-| **Claude (chat)** | Redacción técnica y narrativa | README (EN + ES), deck, guion del video, `docs/LIMITES.md`, pulir mensajes | Inventar resultados: solo usa `evidence/EVIDENCIA.md` y `docs/PLAN.md` |
-| **ChatGPT** | Revisión crítica adversaria | Simular al jurado (SDF, OZ, TW, Stellar Chile, Rise In), buscar agujeros de diseño y de narrativa, preparar respuestas a preguntas difíciles | Escribir código de contratos; aprobar por su cuenta cambios de alcance |
-| **Grok Bot** | **Validación independiente**, testnet (solo verificación), investigación | Paquete semilla sin llaves; validación independiente del redeploy limpio y de los actos que ejecute Cursor (leyendo txs, diagnóstico y saldos por RPC, sin repetir el montaje); auditoría de afirmaciones (claim-check); evidencia (`EVIDENCIA.md`); revisión adversarial de la gobernanza; auditoría final de privacidad y secretos; investigación puntual | Publicar, contactar a alguien, o aprobar decisiones de dueño |
+| **Cursor** (modo agente, con acceso a la terminal de la compu de Esteban) | **Montaje/infra completa** + frontend/UI y cliente passkey | **Infra:** crear el repo local privado y su estructura (T-02); generar llaves testnet con `stellar keys generate --network testnet` (fondeo Friendbot; lee las del keystore de stellar; nunca muestra secretos); deploys de contratos a testnet y redeploy limpio (T-08); ejecutar y mantener los scripts de setup; variables de entorno; proyecto y deploy en Vercel vía Vercel CLI (T-27). **UI:** app web (Vite + TypeScript), pasos de passkey/WebAuthn en el navegador, pantallas de los actos (T-06, T-13). **Evidencia:** reporta los enlaces de stellar.expert de cada tx y corre `scripts/diag.mjs` para leer los códigos de error; **auditoría de secretos** con gitleaks o similar (T-24) | Cambiar contratos sin avisar a Claude Code; imprimir secretos; agregar una base de datos sin justificación |
+| **Claude (chat)** | Redacción técnica y narrativa | README (EN + ES), deck, guion del video, `docs/LIMITES.md`, pulir mensajes; **alternativa a ChatGPT** para revisar los enlaces de stellar.expert de las validaciones (T-09, T-17) | Inventar resultados: solo usa `evidence/EVIDENCIA.md` y `docs/PLAN.md` |
+| **ChatGPT** | Revisión crítica adversaria y **validación independiente** | Simular al jurado (SDF, OZ, TW, Stellar Chile, Rise In); **revisar los enlaces de stellar.expert/tx que reporte Cursor** (T-09, T-17); **revisión adversarial de la gobernanza** (T-12); **verificación de afirmaciones** del README/deck/guion (T-20); respuestas a preguntas difíciles | Escribir código de contratos; aprobar por su cuenta cambios de alcance |
+| **Grok Bot** | **Consultor opcional a demanda** | Solo si Esteban lo consulta: dudas puntuales, segunda opinión. **No es responsable de ninguna tarea** del flujo | Tareas asignadas, deploys, publicar, contactar a alguien |
 | **Gemini** | Reserva / segunda opinión independiente | Opcional: revisar traducción EN/ES del README; segunda opinión de preguntas del jurado | Tareas críticas del camino principal |
 | **Copilot** | Autocompletado en el editor | Sin tareas propias; apoya dentro de Cursor/VS Code | — |
 | **Claude Design** | Diseño visual (opcional) | Opcional: apoyo visual del deck y de la UI | Contenido técnico |
 | **Command Code** | Reserva de implementación | Opcional: absorber tests o refactors si Claude Code se satura (T-04, T-15) | Merge sin revisión de Claude Code |
 
-**Por qué este reparto:** Esteban decidió que **Cursor** (modo agente, con la terminal de su compu) es dueño de **todo el montaje/infra**: repo local, llaves testnet, deploys y redeploy limpio, scripts de setup, variables de entorno y Vercel, además de la UI/passkey que ya tenía. **Claude Code** queda enfocado en lo que exige profundidad de código: contratos Rust/Soroban, tests y los scripts de los actos de la demo (que Cursor ejecuta). **Grok Bot** no hace redeploys: valida de forma independiente lo que Cursor desplegó. Redacción y revisión crítica están separadas a propósito: quien escribe el README (Claude) no es quien lo revisa (ChatGPT) ni quien verifica las afirmaciones (Grok Bot).
+**Por qué este reparto:** Esteban decidió que **Cursor** (modo agente, con la terminal de su compu) es dueño de **todo el montaje/infra**: repo local, llaves testnet, deploys y redeploy limpio, scripts de setup, variables de entorno y Vercel, además de la UI/passkey que ya tenía. **Claude Code** queda enfocado en lo que exige profundidad de código: contratos Rust/Soroban, tests y los scripts de los actos de la demo (que Cursor ejecuta). **La validación independiente** la hace **ChatGPT o Claude (chat)**: revisan los enlaces de stellar.expert/tx que Cursor reporta (estado de la tx, eventos de diagnóstico y código de error). Es lo más práctico porque no requiere que el revisor tenga terminal ni llaves, y la evidencia (enlaces públicos de testnet) es verificable por cualquiera. Redacción y revisión crítica están separadas: quien escribe el README (Claude) no es quien lo revisa ni quien verifica las afirmaciones (ChatGPT).
 
 ### 2.1 Cómo se pasan trabajo entre sí (handoff)
-- **Canal por defecto 🟡:** Esteban pasa archivos entre IAs (zip sin llaves, o el repo local privado que crea Cursor en la compu de Esteban). Grok Bot trabaja en su caja y entrega zips/archivos a Esteban; no tiene acceso al repo privado salvo que Esteban se lo dé. **No hay sincronización automática.**
+- **Canal por defecto 🟡:** Esteban pasa archivos entre IAs (zip sin llaves, o el repo local privado que crea Cursor en la compu de Esteban). El paquete semilla (`ancla-seed.zip`, T-01) ya fue armado por Grok Bot el 10-dic y **Esteban lo copia al repo**. **No hay sincronización automática.**
 - **Cada entrega** incluye una nota `docs/internal/handoff/<fecha>-<T-xx>.md` con: qué se hizo, comandos para reproducir, archivos tocados, resultado de los tests, qué falta, riesgos, y los hashes de commit. Plantilla en §8.
 - **Una tarea a la vez por archivo:** no dos IAs editan el mismo archivo en paralelo. Si hay duda, el dueño del archivo es el responsable de la tarea (columna "Archivos").
 - **Rama:** `main` protegida por convención (solo se integra lo que pasa CI y tiene nota de handoff). Una rama por tarea: `t-05-passkey-signer`.
@@ -137,7 +139,7 @@ ancla/                          # repo PRIVADO hasta T-25
 - **Códigos de error: no los renumeres.** La política usa 1–8; la cuenta 101–112 (tabla en PLAN §4.5). 🟡 El registro con gobernanza usa 201 en adelante. Cada código nuevo se agrega con su test y se documenta en `docs/PLAN.md` §4.5.
 - Funciones de administración de la cuenta: `current_contract_address().require_auth()` (auto-auth); nunca `require_auth` de una dirección arbitraria para cambiar pins.
 - **Nunca** guardar revocaciones ni pins en storage `temporary`. Pins y registro: `persistent` o `instance` con `extend_ttl`.
-- Commits pequeños en inglés, formato `T-05: add webauthn verifier test`. Sin datos personales. Una IA nunca se agrega como autor ni coautor (regla 1.1.9, no se puede romper): nada de `Co-authored-by` ni de firmas de herramientas.
+- Commits pequeños en inglés, formato `T-05: add webauthn verifier test`. Sin datos personales.
 - Formato: `cargo fmt`, `cargo clippy -- -D warnings`; JS con Prettier por defecto.
 
 ### 3.4 Tests obligatorios (mínimo)
@@ -168,8 +170,8 @@ ancla/                          # repo PRIVADO hasta T-25
 ### 3.7 Montaje/infra: quién hace qué y notas (decisión de Esteban, 10-dic 1:51 p. m. hora de CR)
 - **Cursor es dueño de todo el montaje/infra:** repo local privado y estructura (T-02), entorno y llaves de testnet (T-26), deploys de contratos a testnet y redeploy limpio (T-08, T-16), ejecución de los scripts de setup y de los actos, variables de entorno y Vercel (T-27). Cursor trabaja en **modo agente con acceso a la terminal de la compu de Esteban**.
 - **Claude Code** se enfoca en **código de contratos Rust/Soroban, tests y scripts de los actos de la demo**. Escribe los scripts; **Cursor los ejecuta y despliega**. Si un script falla por código, Cursor se lo reporta a Claude Code.
-- **Grok Bot** es **validación independiente**: no hace redeploys ni deploys; verifica por RPC (lecturas/simulaciones) lo que Cursor desplegó.
-- **Llaves:** se generan con `stellar keys generate <nombre> --network testnet` (con `--fund` para Friendbot) y se leen del **keystore de stellar**. Nunca se imprimen secretos ni se usa `stellar keys secret`/`show` hacia la salida.
+- **Validación independiente:** ChatGPT o Claude (chat) revisan los enlaces de stellar.expert/tx que reporte Cursor (y `EVIDENCIA.md`). Cursor además puede verificar por RPC y con `scripts/diag.mjs`. Grok Bot solo a demanda.
+- **Llaves, secretos, identidades de stellar, fondeo y variables de entorno: solo Cursor** (confirmación de Esteban). Llaves **nuevas** de testnet con `stellar keys generate <nombre> --network testnet` (con `--fund` para Friendbot), leídas del **keystore de stellar**; redeploy limpio con esas llaves nuevas. **Las llaves de las pruebas de Grok Bot no se reutilizan ni se transfieren** (quedan en su caja, no tocar / no mostrar). Nunca se imprimen secretos ni se usa `stellar keys secret`/`show` hacia la salida.
 - **Base de datos: Ancla NO necesita base de datos.** El estado (pins, registro de revocación, reglas de la smart account, escrows) vive **on-chain**. **No se agrega una base de datos** (ni en local ni en Vercel) sin justificación y sin aprobación de Esteban.
 - **Vercel:** el deploy deja una **URL pública**. Recomendación: hacerlo en los **últimos días** (17–18-dic) o activar **Deployment Protection** en previews. Esteban dijo que no le preocupa tanto la exposición ("es una hacka"): es una recomendación, **no un bloqueo**. Solo variables públicas `VITE_*`; ningún secreto.
 - **WebAuthn y dominio:** el `rpId` de la passkey depende del dominio; una passkey creada en `localhost` no sirve en la URL de Vercel.
@@ -182,18 +184,18 @@ Hoy: jueves **10-dic-2026**. Las fechas son 🟡 propuesta; el corte del 14-dic 
 
 | Fecha (CR) | Tareas | Responsables |
 |---|---|---|
-| Jue 10-dic (tarde) | T-00, T-01 | Esteban, Grok Bot |
-| Vie 11-dic (Día 2) | T-02, T-03, T-04, T-05, T-06, T-07, T-08, T-09, T-26 | Cursor (infra: T-02 repo, T-08 deploy, T-26 entorno), Claude Code (código/scripts), Grok Bot (validación T-09) |
-| Sáb 12-dic (Día 3) | T-10, T-11, T-12 | Claude Code, Grok Bot |
+| Jue 10-dic (tarde) | T-00, T-01 | Esteban (T-01 ✅ hecho por Grok Bot hoy: `ancla-seed.zip`; Esteban lo copia al repo) |
+| Vie 11-dic (Día 2) | T-02, T-03, T-04, T-05, T-06, T-07, T-08, T-09, T-26 | Cursor (infra: T-02 repo, T-08 deploy, T-26 entorno), Claude Code (código/scripts), ChatGPT o Claude chat (validación T-09) |
+| Sáb 12-dic (Día 3) | T-10, T-11, T-12 | Claude Code, ChatGPT (revisión adversarial T-12) |
 | Dom 13-dic (Día 4) | T-13, T-14, T-15 | Cursor (UI + ejecuta scripts), Claude Code (escribe scripts de los actos) |
-| **Lun 14-dic CORTE** | T-16, T-17 | Esteban + Cursor (redeploy limpio del ensayo) + Claude Code (bloqueadores de código); Grok Bot (validación T-17) |
-| Mar 15-dic (Día 5) | T-18, T-19, T-20 | Claude, Claude, Grok Bot |
+| **Lun 14-dic CORTE** | T-16, T-17 | Esteban + Cursor (redeploy limpio del ensayo) + Claude Code (bloqueadores de código); ChatGPT o Claude chat (validación T-17) |
+| Mar 15-dic (Día 5) | T-18, T-19, T-20 | Claude (README, deck), ChatGPT (verificación de afirmaciones T-20) |
 | Mié 16-dic | T-21, T-22 | ChatGPT, Esteban |
-| Jue 17 – vie 18-dic | T-23, T-24, T-27 | Claude Code/Cursor/Claude, Grok Bot, Esteban; Cursor (T-27 Vercel, últimos días) |
+| Jue 17 – vie 18-dic | T-23, T-24, T-27 | Claude Code/Cursor/Claude; Cursor (auditoría de secretos T-24 con gitleaks; Vercel T-27, últimos días); Esteban (checklist manual T-24) |
 | Sáb 19-dic | T-25 | Esteban |
 | Dom 20-dic | Reserva (cierre 8:59 p. m. hora de CR) | — |
 
-Dependencias principales: `T-00 → T-01 → T-02 (Cursor: repo + estructura) → {T-03, T-04, T-05, T-26}`; `T-05 → T-06, T-07`; `{T-03, T-05, T-07, T-26} → T-08 (Cursor: script escrito por Claude Code + ejecución y redeploy) → T-09 (Grok Bot: validación independiente)`; `T-03 → T-10 → T-11 → T-12`; `{T-08, T-11} → T-14 → T-13 (T-13 también depende de T-06)`; `T-14 → T-15`; todo → `T-16 → T-17` (go/no-go) → `T-18…T-24` → `T-25`; `T-27` (Vercel) depende de `T-13, T-26` y se hace en los **últimos días** (17–18-dic). **T-26 y T-27 son tareas nuevas** (infra: entorno/llaves y Vercel).
+Dependencias principales: `T-00 → T-01 → T-02 (Cursor: repo + estructura) → {T-03, T-04, T-05, T-26}`; `T-05 → T-06, T-07`; `{T-03, T-05, T-07, T-26} → T-08 (Cursor: script escrito por Claude Code + ejecución y redeploy) → T-09 (ChatGPT o Claude chat: validación independiente sobre enlaces de stellar.expert)`; `T-03 → T-10 → T-11 → T-12` (T-12: ChatGPT); `{T-08, T-11} → T-14 → T-13 (T-13 también depende de T-06)`; `T-14 → T-15`; todo → `T-16 → T-17` (go/no-go) → `T-18…T-24` → `T-25`; `T-27` (Vercel) depende de `T-13, T-26` y se hace en los **últimos días** (17–18-dic). **T-26 y T-27 son tareas nuevas** (infra: entorno/llaves y Vercel).
 
 ---
 
@@ -206,13 +208,13 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
 
 ### T-00 — Confirmaciones de Esteban y repo privado
 - **Responsable:** Esteban. **Depende de:** nada. **Cuándo:** hoy 10-dic.
-- **Archivos:** `docs/internal/DECISIONES.md` (se crea), repo privado `ancla` (vacío).
+- **Archivos:** `docs/internal/DECISIONES.md` (se crea), repo de Esteban https://github.com/Psybre/Ancla.git (Cursor lo prepara en local en T-02; no tocar el remoto sin aprobación de Esteban).
 - **Pasos:**
   1. Confirmar que quedaste **inscrito** en Build Your Bridge y que tu perfil de **Stellar Passport** existe (D-2). El registro cerró entre el 7 y el 9-dic: si no estás inscrito, **avisa de inmediato**: cambia todo el plan.
   2. Decidir D-1 (cuenta/organización donde vive el repo privado y qué nombre/correo usan los commits). Default: tu cuenta personal, repo **privado**, commits con identidad genérica; la identidad real se vincula solo en T-25.
   3. Decidir la carpeta y la cuenta/identidad del repo (D-1). **El repo local privado y su estructura los crea Cursor** (T-02), en tu compu. **No** compartir llaves.
   4. Responder D-3…D-8 (o aceptar los defaults de PLAN §14) en `docs/internal/DECISIONES.md`, con fecha y hora de CR.
-  5. Decidir el **canal de traspaso** con Grok Bot (default: archivos/zip sin llaves por chat).
+  5. Copiar el paquete semilla `ancla-seed.zip` (T-01, ya hecho) al repo `Psybre/Ancla` (dentro de `reference/poc/`), o dejar que Cursor lo haga en T-02.
   6. Permitir que Cursor (modo agente, con tu terminal) verifique/instale en tu compu Rust stable + target `wasm32v1-none`, stellar-cli 30.0.1 y Node 24 (T-26). Cuando llegue Vercel (T-27), aprobar **una sola vez** `vercel login`.
 - **Comandos:**
   ```bash
@@ -221,37 +223,25 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
   node --version           # v24.x
   ```
 - **Criterio de aceptación:** `docs/internal/DECISIONES.md` tiene respuestas (o defaults aceptados) para D-1, D-2, D-3 y D-8; Cursor tiene permiso para crear el repo local privado (T-02) y montar el entorno (T-26).
-- **Entrega:** a Grok Bot (para T-01) y a Cursor (para T-02 y T-26): la ruta/identidad de commits del repo y el canal de traspaso.
+- **Entrega:** a Cursor (para T-02 y T-26): el paquete semilla, la ruta/identidad de commits del repo `Psybre/Ancla` y el canal de traspaso.
 - **Si falla:** si no estás inscrito (D-2), no sigas con T-02: avisa para replantear.
 - **Prompt:** no aplica (tarea humana).
 
 ---
 
-### T-01 — Paquete semilla sin llaves
-- **Responsable:** Grok Bot. **Depende de:** T-00 (la confirmación de Esteban de que se puede entregar el paquete). **Cuándo:** 10-dic, tarde.
-- **Archivos (en la caja de Grok Bot):** entrada `/workspace/hackathon-db/ancla-probe/`; salida `/workspace/hackathon-db/ancla-plan/seed/` y `ancla-seed.zip`.
-- **Pasos:**
-  1. Copiar a `seed/contracts-probe/` los 5 contratos de `ancla-probe/src/oz/examples/ancla/` (`revocation-registry`, `code-pin-policy`, `pinned-account`, `code-guard-account`, `receiver-pin-account`).
-  2. Copiar a `seed/scripts-probe/`: `js/lib.mjs`, `js/twlib.mjs`, `js/setup.mjs`, `js/tests.mjs`, `js/diag*.mjs`, `js/exe.mjs`, `js/tw10.mjs`, `js/tw14.mjs`, `js/tw16.mjs`, `js/cfg.mjs`, `js/package.json` (sin `node_modules`).
-  3. Copiar `ancla_probe.rs` y su `README.md` (pruebas locales contra Mainspring) a `seed/mainspring-probe/`.
-  4. Copiar los informes: `dia1-testnet.md`, `trustless-work.md`, `tw-receptor-fijado.md`, `ancla-v2-verificacion.md`, y los archivos `PLAN.md` y `AGENTS.md`.
-  5. Copiar `txlog.jsonl` como `seed/evidence/txlog-probe.jsonl` con una nota: contiene **fallos forzados inválidos** (etapa "send") que **no** son evidencia; solo valen los hashes listados en los informes.
-  6. **Excluir:** `keys/`, `node_modules/`, `target/`, y cualquier archivo con llaves. Revisar que los scripts no tengan secretos incrustados.
-  7. Escanear con `rg -n "S[A-Z2-7]{55}" seed/` (patrón de llave secreta de Stellar). Debe dar **0** resultados.
-  8. Generar `seed/MANIFEST.md` con la lista de archivos y qué es cada uno, y empaquetar `ancla-seed.zip`.
-- **Comandos (ejemplo):**
-  ```bash
-  cd /workspace/hackathon-db/ancla-plan && mkdir -p seed && rg -n "S[A-Z2-7]{55}" seed/ ; echo "coincidencias: $?"   # 1 = sin coincidencias
-  cd seed && zip -r ../ancla-seed.zip . -x "*/node_modules/*" -x "*/target/*" -x "*/keys/*"
-  ```
-- **Criterio de aceptación:** el escaneo de llaves da 0 coincidencias; `MANIFEST.md` existe; el zip abre y contiene los 5 contratos, los scripts, los informes, `PLAN.md` y `AGENTS.md`.
-- **Entrega:** `ancla-seed.zip` a Esteban → Cursor (T-02: crea el repo y la estructura y descomprime el semilla) y a Claude Code (T-02b, T-03).
-- **Si falla:** si el escaneo encuentra una coincidencia, **no entregues el zip**: reporta la ruta (sin imprimir el valor) a Esteban.
-- **Prompt (Grok Bot):**
-  ```
-  Contexto: eres una IA colaboradora del proyecto PRIVADO Ancla v2 (hackathon Build Your Bridge de Stellar/Soroban; entrega 20-dic-2026, 8:59 p. m. hora de Costa Rica). Lee completos AGENTS.md y docs/PLAN.md antes de actuar. Reglas duras: nunca imprimas ni pegues llaves privadas; nada público; no contactes a nadie; no inventes resultados, citas ni enlaces (marca [NO VERIFICADO]); horas en hora de Costa Rica; si necesitas una decisión de Esteban, o algo se contradice, o llevas 45 min/3 intentos atascada, detente y avísale (AGENTS.md §1.3).
-  Tarea T-01 (AGENTS.md §5): arma el paquete semilla sin llaves en /workspace/hackathon-db/ancla-plan/seed/ y ancla-seed.zip siguiendo los pasos 1–8. Verifica con el escaneo de llaves que no hay secretos. Entrega MANIFEST.md y el zip y dime exactamente qué incluye y qué excluiste.
-  ```
+### T-01 — Paquete semilla sin llaves — ✅ HECHO (10-dic-2026, por Grok Bot)
+- **Responsable:** ✅ hecho por Grok Bot el 10-dic-2026 (2:58 p. m. hora de CR). **Esteban lo copia al repo** `Psybre/Ancla` (o se lo pasa a Cursor para que lo haga en T-02). No queda ninguna acción pendiente de Grok Bot.
+- **Archivo:** `ancla-seed.zip`. Contenido:
+  - raíz: `AGENTS.md`, `PLAN.md`;
+  - `reference/poc/README.md`: dice que es un **prototipo probado en testnet, no código final**, y cómo usarlo como referencia;
+  - `reference/poc/contracts/ancla/`: los 5 contratos Rust del prototipo (`revocation-registry`, `code-pin-policy`, `pinned-account`, `code-guard-account`, `receiver-pin-account`);
+  - `reference/poc/contracts/mainspring/`: Spring, factory, crate `mainspring-instance`, `tipjar-v1/v2`, `ancla_probe.rs`, Cargo del workspace;
+  - `reference/poc/scripts/`: scripts JS del probe (`lib.mjs`, `twlib.mjs`, `setup.mjs`, `tests.mjs`, `diag*.mjs`, `tw10/14/16.mjs`…) y `package.json`;
+  - `reference/poc/upstream-cargo-files/oz/`: Cargo del workspace de OZ, `packages/accounts` y los verifiers de ejemplo (ed25519, webauthn);
+  - `reference/poc/reports/`: `dia1-testnet.md`, `trustless-work.md`, `tw-receptor-fijado.md`, `ancla-v2-verificacion.md`.
+- **Excluido:** `keys/`, `target/`, `node_modules/`, `state.json`, `tw-state.json`, `txlog.jsonl` y logs. Escaneo de secretos: ver `reference/poc/README.md`.
+- **Criterio de aceptación:** ✅ el zip abre; contiene los contratos, scripts, informes, `AGENTS.md` y `PLAN.md`; 0 llaves secretas de Stellar (`S[A-Z2-7]{55}`).
+- **Entrega:** Esteban → Cursor (T-02) y Claude Code (T-02b, T-03). **Los scripts usan rutas absolutas de la caja de Grok Bot** (`/workspace/hackathon-db/...`): hay que parametrizarlas (ver el README de `reference/poc/`).
 
 ---
 
@@ -387,7 +377,7 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
   npm test
   ```
 - **Criterio de aceptación:** (a) los tests unitarios con vectores de T-05 pasan; (b) en el navegador de Esteban se crea un passkey y se firma un challenge de prueba sin error; (c) el `AuthPayload` producido es aceptado por el verifier on-chain (se confirma en T-09 y T-16).
-- **Entrega:** `app/src/passkey.ts` y `auth-payload.ts` + nota con cómo correrlo; a Claude Code (T-07, T-08) y a Grok Bot (T-09).
+- **Entrega:** `app/src/passkey.ts` y `auth-payload.ts` + nota con cómo correrlo; a Claude Code (T-07, T-08) y a quien valide T-09 (ChatGPT o Claude chat).
 - **Si falla:** si el formato no coincide con el verifier, **no inventes un parche**: compara contra los vectores de T-05 y pide a Claude Code revisar (a), (b), (c). Si WebAuthn no funciona en el navegador (permisos, plataforma), probar con otro navegador/dispositivo de Esteban y reportar.
 - **Prompt (Cursor):**
   ```
@@ -404,8 +394,8 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
   1. Portar los helpers del probe (`lib.mjs`: `invoke`, `smartSigner`, `diag`) a `scripts/lib/` y quitar rutas absolutas. **Sin imprimir secretos.**
   2. `passkey-signer.mjs`: firmante que emula un passkey por software (usa los vectores de T-05) para scripts y CI.
   3. Regla del agente con `valid_until = Some(ledger)` (OZ `add_context_rule(..., valid_until, ...)`): test local de que, pasado el ledger, la auth falla (anotar el código de error de OZ que salga: `PastValidUntil` aplica **al crear** una regla, no al usarla; el comportamiento al usarla hay que **observarlo** [NO VERIFICADO]).
-  4. En testnet (con T-08), una tx del agente autorizada con el firmante passkey por software.
-- **Criterio de aceptación:** test local de expiración pasa; script de testnet autoriza una tx con el signer passkey por software y deja la línea en `txlog.jsonl`; el código de error de expiración observado queda documentado.
+  4. Preparar el script para que **Cursor** lo ejecute en testnet (con T-08): una tx del agente autorizada con el firmante passkey por software. Claude Code **no** ejecuta nada en testnet ni toca llaves.
+- **Criterio de aceptación:** test local de expiración pasa; cuando Cursor ejecute el script en testnet, autoriza una tx con el signer passkey por software y deja la línea en `txlog.jsonl`; el código de error de expiración observado queda documentado.
 - **Entrega:** `scripts/lib/` utilizable por T-08, T-14, T-15.
 - **Si falla:** revisar el formato del challenge (T-05 (a)(b)).
 - **Prompt (Claude Code):**
@@ -464,7 +454,7 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
   node scripts/deploy-testnet.mjs        # segunda corrida: no debe redeployar
   ```
 - **Criterio de aceptación:** desde cero, `--fresh` termina sin error; segunda corrida no crea nada nuevo; `deployments/testnet.json` completo; todas las txs en `txlog.jsonl`; el agente puede retirar una vez con código A (como el chequeo 3b del día 1).
-- **Entrega:** Cursor entrega a Grok Bot (T-09, validación independiente) el repo/zip + `deployments/testnet.json` (sin llaves) + `evidence/txlog.jsonl`.
+- **Entrega:** Cursor entrega a ChatGPT o Claude chat (T-09, validación independiente) los enlaces de stellar.expert, `evidence/EVIDENCIA.md`, + `deployments/testnet.json` (sin llaves) + `evidence/txlog.jsonl`.
 - **Si falla:** ver §6.5 (trampas conocidas); no cambies el criterio. Si el fallo es del **script**, Cursor lo reporta a Claude Code con el error (sin secretos) y Claude Code lo corrige; si es del **entorno** (keystore, friendbot, versiones), lo resuelve Cursor.
 - **Prompts:**
   ```
@@ -473,26 +463,27 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
   ```
   ```
   Contexto: eres una IA colaboradora del proyecto PRIVADO Ancla v2 (hackathon Build Your Bridge de Stellar/Soroban; entrega 20-dic-2026, 8:59 p. m. hora de Costa Rica). Lee completos AGENTS.md y docs/PLAN.md antes de actuar. Reglas duras: nunca imprimas ni pegues llaves privadas; nada público; no contactes a nadie; no inventes resultados, citas ni enlaces (marca [NO VERIFICADO]); horas en hora de Costa Rica; si necesitas una decisión de Esteban, o algo se contradice, o llevas 45 min/3 intentos atascada, detente y avísale (AGENTS.md §1.3).
-  (Para Cursor — ejecutar y desplegar) Eres Cursor. Tarea T-08 (AGENTS.md §5): con el entorno y las llaves testnet de T-26 (keystore de stellar; nunca imprimas secretos), ejecuta scripts/deploy-testnet.mjs --fresh que escribió Claude Code, verifica que la segunda corrida no redeploya, que deployments/testnet.json queda completo y que el agente puede retirar una vez con código A. Si el script falla por código, repórtalo a Claude Code; si falla por entorno, arréglalo tú. Entrega deployments/testnet.json y txlog.jsonl a Grok Bot (T-09).
+  (Para Cursor — ejecutar y desplegar) Eres Cursor. Tarea T-08 (AGENTS.md §5): con el entorno y las llaves testnet de T-26 (keystore de stellar; nunca imprimas secretos), ejecuta scripts/deploy-testnet.mjs --fresh que escribió Claude Code, verifica que la segunda corrida no redeploya, que deployments/testnet.json queda completo y que el agente puede retirar una vez con código A. Si el script falla por código, repórtalo a Claude Code; si falla por entorno, arréglalo tú. Entrega deployments/testnet.json, txlog.jsonl y los enlaces de stellar.expert a ChatGPT o Claude chat (T-09).
   ```
 
 ---
 
 ### T-09 — Validación independiente del redeploy limpio
-- **Responsable:** Grok Bot (**solo valida; el redeploy lo hace Cursor**, dueño de la infra). **Depende de:** T-08 (Cursor ejecutó el despliegue y el redeploy limpio). **Cuándo:** 11-dic, noche.
-- **Archivos (en la caja de Grok Bot):** copia del repo/zip con `deployments/testnet.json` y `evidence/txlog.jsonl` que entregó Cursor; resultados en `evidence/EVIDENCIA.md` y `docs/internal/handoff/<fecha>-T-09.md`.
-- **Pasos:**
-  1. Revisar la bitácora de Cursor: txs de `--fresh` y de la segunda corrida (que no debe redeployar). Comprobar por RPC (`getTransaction`, `getLedgerEntries`) que cada contrato listado en `deployments/testnet.json` existe, que su hash de Wasm coincide con el compilado y que las instancias resuelven A (`version()=1`).
-  2. Pedir a Cursor (vía Esteban) que ejecute el **flujo mínimo del día 1** sobre ese despliegue limpio: retiro con A OK → `propose`+`execute` a B → misma autorización falla con #3 → repin → OK. Si Grok Bot puede leer la red, verificar cada tx por su hash (estado y eventos de diagnóstico con el código #3).
-  3. Solo lecturas y simulaciones de solo lectura por RPC. **No** desplegar, no hacer redeploy, no gastar fondos de testnet. Si una comprobación exige escribir en testnet, pedirla a Cursor.
-  4. Comparar costos con el día 1 (PLAN §8.2) y reportar diferencias; revisar el costo con passkey si ya está.
-  5. Verificar que no hay secretos en logs ni en `deployments/testnet.json`.
-- **Criterio de aceptación:** informe con tabla paso → esperado → real → tx (enlace completo) → quién ejecutó; códigos leídos de diagnóstico; diferencias de costo. La independencia viene de que Grok Bot **no** es quien desplegó.
+- **Responsable:** **ChatGPT** (alternativa: **Claude chat**), revisando los **enlaces de stellar.expert/tx que Cursor reporte**. El redeploy lo hace Cursor. **Depende de:** T-08. **Cuándo:** 11-dic, noche.
+- **Por qué así (lo más práctico):** ChatGPT/Claude chat no necesitan terminal ni llaves; los enlaces de testnet son públicos y cualquiera puede comprobar estado, operaciones y eventos. **Complemento opcional:** Cursor corre `node scripts/diag.mjs <hash>` (lee los eventos de diagnóstico por RPC) y pega la salida, porque el código de error de un contrato (`contractCode`) a veces no se ve en la vista resumida de stellar.expert.
+- **Qué debe entregar Cursor al revisor:** (1) `deployments/testnet.json` (direcciones y hashes, sin llaves); (2) tabla `evidence/EVIDENCIA.md` con una fila por paso: paso, esperado, resultado, **enlace completo** `https://stellar.expert/explorer/testnet/tx/<hash>`, código leído en diagnóstico; (3) salida de `diag.mjs` de cada fallo esperado.
+- **Pasos del revisor:**
+  1. Abrir cada enlace y confirmar: red = testnet, estado (éxito o fallo) y que coincide con lo que dice la fila.
+  2. Flujo mínimo del día 1: retiro con A OK → `propose`+`execute` A→B → **misma autorización** falla con **#3** → repin → OK.
+  3. Comprobar que los fallos "esperados" tienen el código correcto y no un error de footprint (ver §6.4). Si no hay código leído, marcar "no confirmado".
+  4. Comparar costos con PLAN §8.2 y anotar diferencias.
+  5. Señalar cualquier fila sin enlace, sin código o contradictoria.
+- **Criterio de aceptación:** informe con tabla paso → esperado → real → enlace → veredicto (respaldado / parcial / no confirmado); la independencia viene de que el revisor **no** ejecutó nada.
 - **Entrega:** informe a Esteban, a Cursor y a Claude Code (si hay hallazgos).
-- **Prompt (Grok Bot):**
+- **Prompt (ChatGPT o Claude chat):**
   ```
   Contexto: eres una IA colaboradora del proyecto PRIVADO Ancla v2 (hackathon Build Your Bridge de Stellar/Soroban; entrega 20-dic-2026, 8:59 p. m. hora de Costa Rica). Lee completos AGENTS.md y docs/PLAN.md antes de actuar. Reglas duras: nunca imprimas ni pegues llaves privadas; nada público; no contactes a nadie; no inventes resultados, citas ni enlaces (marca [NO VERIFICADO]); horas en hora de Costa Rica; si necesitas una decisión de Esteban, o algo se contradice, o llevas 45 min/3 intentos atascada, detente y avísale (AGENTS.md §1.3).
-  Tarea T-09 (AGENTS.md §5): valida de forma independiente el despliegue limpio que ejecutó Cursor (T-08). NO hagas redeploy ni deploys: solo lee por RPC las txs y el estado (contratos existen, hash de Wasm, instancias resuelven A) y verifica el flujo mínimo del día 1 (retiro OK, A→B, misma autorización falla #3, repin, OK) sobre las txs que te entreguen. Lee los códigos en eventos de diagnóstico y entrega una tabla con enlaces completos a stellar.expert y los costos comparados con PLAN §8.2. No cuentes como evidencia fallos por footprint.
+  Eres el revisor independiente. Tarea T-09 (AGENTS.md §5): te adjunto la tabla evidence/EVIDENCIA.md y deployments/testnet.json que reportó Cursor, con enlaces de stellar.expert/tx, y la salida de scripts/diag.mjs de los fallos esperados. Abre cada enlace y verifica: que es testnet, el estado de la tx y que coincide con la fila. Confirma el flujo mínimo del día 1 (retiro con A OK, A→B, la misma autorización falla con #3, repin, OK) y que ningún fallo "esperado" sea en realidad un error de footprint. Entrega una tabla paso→esperado→real→enlace→veredicto. No inventes datos ni aceptes una fila sin enlace.
   ```
 
 ---
@@ -528,7 +519,7 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
   3. Tests por cada superficie (política, pin de cuenta, guard, receptor).
   4. Medir el costo extra del chequeo adicional.
 - **Criterio de aceptación:** tests verdes; el costo extra medido y anotado; `scripts/` y PLAN actualizados.
-- **Entrega:** nota de handoff; a Grok Bot (T-12).
+- **Entrega:** nota de handoff; a ChatGPT (T-12).
 - **Prompt (Claude Code):**
   ```
   Contexto: eres una IA colaboradora del proyecto PRIVADO Ancla v2 (hackathon Build Your Bridge de Stellar/Soroban; entrega 20-dic-2026, 8:59 p. m. hora de Costa Rica). Lee completos AGENTS.md y docs/PLAN.md antes de actuar. Reglas duras: nunca imprimas ni pegues llaves privadas; nada público; no contactes a nadie; no inventes resultados, citas ni enlaces (marca [NO VERIFICADO]); horas en hora de Costa Rica; si necesitas una decisión de Esteban, o algo se contradice, o llevas 45 min/3 intentos atascada, detente y avísale (AGENTS.md §1.3).
@@ -537,15 +528,16 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
 
 ---
 
-### T-12 — Revisión adversarial de la gobernanza (testnet + local)
-- **Responsable:** Grok Bot. **Depende de:** T-10, T-11. **Cuándo:** 12-dic, noche.
-- **Pasos:** intentar romper: (1) autorrevocar el hash de otro publicador (griefing); (2) revocar con M−1 aprobaciones; (3) suspensión en el ledger de vencimiento (borde ±1); (4) expiración del TTL del registro y de los pins (¿qué pasa si no se extiende?); (5) un miembro suspende repetidamente; (6) reentrada o llamadas desde `__check_auth`; (7) costo y tamaño con muchos hashes. Los **deploys** a testnet los hace **Cursor** (dueño de la infra); Grok Bot prueba primero en local (testutils) y, si necesita txs en testnet, se las pide a Cursor (o las envía con llaves de testnet propias solo si Esteban lo autoriza) y registra las txs; las fallas esperadas se confirman con el **código** leído en diagnóstico.
-- **Criterio de aceptación:** informe con cada ataque: intento, resultado esperado, real, tx y veredicto; lista de hallazgos con severidad (propia, sin inventar métricas).
+### T-12 — Revisión adversarial de la gobernanza (diseño y código)
+- **Responsable:** **ChatGPT**. **Depende de:** T-10, T-11. **Cuándo:** 12-dic, noche.
+- **Cómo:** revisión **de escritorio** del código del registro v1 y de su uso en `ancla-account`/`code-pin-policy` (Esteban adjunta los archivos o el enlace al repo privado si ChatGPT tiene acceso), más la salida de los tests de Claude Code. ChatGPT **no ejecuta** nada; si propone un ataque concreto, Claude Code lo convierte en un test local (testutils) y Cursor lo corre en testnet si hace falta.
+- **Pasos:** intentar romper (en el papel/código): (1) autorrevocar el hash de otro publicador (griefing); (2) revocar con M−1 aprobaciones; (3) suspensión en el ledger de vencimiento (borde ±1); (4) expiración del TTL del registro y de los pins (¿qué pasa si no se extiende?); (5) un miembro suspende repetidamente; (6) reentrada o llamadas desde `__check_auth`; (7) costo y tamaño con muchos hashes.
+- **Criterio de aceptación:** informe con cada ataque: intento, resultado esperado según el código (citando archivo y línea), veredicto y severidad (propia, sin inventar métricas); lista de tests que Claude Code debe agregar.
 - **Entrega:** `docs/internal/handoff/<fecha>-T-12.md` a Esteban y a Claude Code.
-- **Prompt (Grok Bot):**
+- **Prompt (ChatGPT):**
   ```
   Contexto: eres una IA colaboradora del proyecto PRIVADO Ancla v2 (hackathon Build Your Bridge de Stellar/Soroban; entrega 20-dic-2026, 8:59 p. m. hora de Costa Rica). Lee completos AGENTS.md y docs/PLAN.md antes de actuar. Reglas duras: nunca imprimas ni pegues llaves privadas; nada público; no contactes a nadie; no inventes resultados, citas ni enlaces (marca [NO VERIFICADO]); horas en hora de Costa Rica; si necesitas una decisión de Esteban, o algo se contradice, o llevas 45 min/3 intentos atascada, detente y avísale (AGENTS.md §1.3).
-  Tarea T-12 (AGENTS.md §5): revisión adversarial del registro v1 y de su uso en ancla-account. Ataca: griefing por autorrevocación, umbrales M-de-N, bordes de suspensión, TTL/archivado, reentrada. Prueba primero en local; los deploys a testnet los hace Cursor (pídeselos); confirma códigos en eventos de diagnóstico y entrega un informe con veredictos y severidad. No cuentes fallos por footprint como evidencia.
+  Eres ChatGPT, revisor adversarial. Tarea T-12 (AGENTS.md §5): te adjunto el código del registro de revocación v1 y de ancla-account/code-pin-policy, y la salida de los tests. Revisa el diseño de gobernanza (PLAN §4.8) y busca cómo romperlo: griefing por autorrevocación, umbrales M-de-N, bordes de suspensión, TTL/archivado, reentrada. Para cada ataque indica el resultado esperado citando archivo y línea, un veredicto y una severidad, y qué test local debería agregar Claude Code. No inventes comportamiento: si no está en el código, dilo.
   ```
 
 ---
@@ -559,7 +551,7 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
   3. Cada acción muestra: hash de tx con enlace a stellar.expert, estado, **código de error decodificado** (leído de eventos de diagnóstico vía servidor), costo.
   4. Textos en inglés con opción ES; mostrar siempre la etiqueta "testnet".
 - **Criterio de aceptación:** los actos 1–3 se recorren de principio a fin desde la UI en testnet con passkey real; sin llaves en el navegador salvo el passkey; capturas/grabación de pantalla guardadas.
-- **Entrega:** a Esteban (ensayo) y a Grok Bot (T-17).
+- **Entrega:** a Esteban (ensayo) y a ChatGPT o Claude chat (T-17).
 - **Si falla:** si un paso no se puede en UI, dejar el comando CLI equivalente visible en pantalla y avisar.
 - **Prompt (Cursor):**
   ```
@@ -580,7 +572,7 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
   5. Cada acción añade su línea a `evidence/txlog.jsonl` y una fila a `evidence/EVIDENCIA.md`.
 - **Comandos:** `node scripts/act1-mainspring.mjs && node scripts/act2-revocation.mjs`
 - **Criterio de aceptación:** ambos scripts corren de principio a fin sobre un despliegue limpio y terminan con una tabla "paso → resultado → código → hash" donde los códigos son 3, 4 y 102; sin secretos en la salida.
-- **Entrega:** scripts + servidor a Cursor (que los ejecuta y los integra en la UI, T-13); evidencia de las corridas de Cursor a Grok Bot (T-17).
+- **Entrega:** scripts + servidor a Cursor (que los ejecuta y los integra en la UI, T-13); evidencia de las corridas de Cursor (enlaces de stellar.expert) a ChatGPT o Claude chat (T-17).
 - **Si falla:** si una falla forzada devuelve un código distinto, **no lo cuentes**: arregla el footprint (§6.4/6.5) o repórtalo.
 - **Prompt (Claude Code):**
   ```
@@ -596,7 +588,7 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
 - **Pasos:** portar `tw10.mjs` (preparación), `tw14.mjs` y `tw16.mjs` (flujos) a un solo script. Pasos del flujo (los de PLAN §8.4, escrow E6): crear escrow con la **fábrica oficial** → fondear y aprobar desde la cuenta Ancla → release sin pin (#107) → `pin_receiver` → Mainspring cambia el código del receptor → release bloqueado (#109) → re-fijar → release OK; verificar saldos antes/después (receptor +neto, escrow en 0).
   - La **dirección de la fábrica** y el **hash oficial** deben leerse del storage de la fábrica (`DataKey::ApprovedWasmHash`, persistent), no copiarse de documentos. Valores de testnet del 10-dic: fábrica single `CD4UZWN7MRMW7B6C74F6ES4YMKTZGGN6UBRSDCA5QKNQSRZYS6EPTZEQ`, hash `20acea48…9c3` (ver PLAN §6.1). **Reconfirmar antes de usar** (TW puede redeployar).
 - **Criterio de aceptación:** corre dos veces seguidas con escrows nuevos y produce los códigos 107 y 109 leídos en diagnóstico, y el release final exitoso; saldos coherentes con la fee de 0,3 %.
-- **Entrega:** script a Cursor (lo ejecuta; T-13 acto 3); filas de evidencia de las corridas de Cursor a Grok Bot (T-17).
+- **Entrega:** script a Cursor (lo ejecuta; T-13 acto 3); filas de evidencia de las corridas de Cursor (enlaces de stellar.expert) a ChatGPT o Claude chat (T-17).
 - **Si falla:** ver §6.6 (detalles de TW). Si TW cambió la fábrica, avisar a Esteban.
 - **Prompt (Claude Code):**
   ```
@@ -615,14 +607,14 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
 
 ---
 
-### T-17 — Validación independiente y go/no-go
-- **Responsable:** Grok Bot (**solo valida; el redeploy lo hace Cursor**). **Depende de:** T-16. **Cuándo:** 14-dic, tarde.
-- **Pasos:** con el zip congelado y las txs/bitácora que entregue Cursor (redeploy limpio y los 3 actos), verificación por RPC de cada tx y su código en diagnóstico, sin desplegar ni gastar fondos; lista de verificación de cada criterio de aceptación T-03…T-15; comparar números de `EVIDENCIA.md` con lo medido; lista de discrepancias y de riesgos abiertos; recomendación explícita **GO / NO-GO** frente a PLAN §12 (sin probabilidades).
-- **Criterio de aceptación:** informe con cada acto en verde/rojo, enlaces completos, y recomendación.
-- **Prompt (Grok Bot):**
+### T-17 — Validación independiente y go/no-go (corte del 14-dic)
+- **Responsable:** **ChatGPT** (alternativa: **Claude chat**), revisando los enlaces de stellar.expert/tx que reporte Cursor. El redeploy lo hace Cursor. **Depende de:** T-16. **Cuándo:** 14-dic, tarde.
+- **Pasos:** con `evidence/EVIDENCIA.md` y los enlaces del redeploy limpio y de los 3 actos (Cursor los reporta; opcional: salida de `scripts/diag.mjs`), verificar cada tx (estado y código de error), revisar la lista de criterios de aceptación T-03…T-15, comparar números con lo medido, listar discrepancias y riesgos abiertos, y dar una recomendación explícita **GO / NO-GO** frente a PLAN §12 (sin probabilidades).
+- **Criterio de aceptación:** informe con cada acto en verde/rojo, enlaces completos y recomendación.
+- **Prompt (ChatGPT o Claude chat):**
   ```
   Contexto: eres una IA colaboradora del proyecto PRIVADO Ancla v2 (hackathon Build Your Bridge de Stellar/Soroban; entrega 20-dic-2026, 8:59 p. m. hora de Costa Rica). Lee completos AGENTS.md y docs/PLAN.md antes de actuar. Reglas duras: nunca imprimas ni pegues llaves privadas; nada público; no contactes a nadie; no inventes resultados, citas ni enlaces (marca [NO VERIFICADO]); horas en hora de Costa Rica; si necesitas una decisión de Esteban, o algo se contradice, o llevas 45 min/3 intentos atascada, detente y avísale (AGENTS.md §1.3).
-  Tarea T-17 (AGENTS.md §5): valida de forma independiente el congelamiento v0.1-freeze a partir del redeploy limpio y los 3 actos que ejecutó Cursor (NO hagas redeploy ni deploys; solo lecturas/simulaciones por RPC), códigos leídos en diagnóstico, costos y comparación con EVIDENCIA.md. Entrega GO/NO-GO frente a PLAN §12 con enlaces completos y la lista de discrepancias. No des probabilidades de ganar.
+  Eres el revisor independiente. Tarea T-17 (AGENTS.md §5): te adjunto evidence/EVIDENCIA.md con los enlaces de stellar.expert/tx del redeploy limpio y de los 3 actos que ejecutó Cursor, y las salidas de diag.mjs. Verifica cada tx por su enlace, revisa los criterios de aceptación T-03…T-15 y entrega GO/NO-GO frente a PLAN §12 con enlaces completos y la lista de discrepancias. No des probabilidades de ganar ni inventes resultados.
   ```
 
 ---
@@ -653,14 +645,14 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
 
 ---
 
-### T-20 — Auditoría de afirmaciones (claim-check)
-- **Responsable:** Grok Bot. **Depende de:** T-18, T-19. **Cuándo:** 15-dic, noche.
+### T-20 — Verificación de afirmaciones del README, deck y guion (claim-check)
+- **Responsable:** **ChatGPT**. **Depende de:** T-18, T-19. **Cuándo:** 15-dic, noche.
 - **Pasos:** extraer cada afirmación factual del README, del deck y del guion; asociarla a una fila de `EVIDENCIA.md`, a un archivo del repo o a una fuente pública; verificar fuentes citadas (sin contactar a nadie); marcar **respaldada / parcial / sin respaldo / falsa**; proponer redacciones corregidas.
 - **Criterio de aceptación:** tabla afirmación → evidencia → veredicto; **cero** afirmaciones "sin respaldo" en la versión final.
-- **Prompt (Grok Bot):**
+- **Prompt (ChatGPT):**
   ```
   Contexto: eres una IA colaboradora del proyecto PRIVADO Ancla v2 (hackathon Build Your Bridge de Stellar/Soroban; entrega 20-dic-2026, 8:59 p. m. hora de Costa Rica). Lee completos AGENTS.md y docs/PLAN.md antes de actuar. Reglas duras: nunca imprimas ni pegues llaves privadas; nada público; no contactes a nadie; no inventes resultados, citas ni enlaces (marca [NO VERIFICADO]); horas en hora de Costa Rica; si necesitas una decisión de Esteban, o algo se contradice, o llevas 45 min/3 intentos atascada, detente y avísale (AGENTS.md §1.3).
-  Tarea T-20 (AGENTS.md §5): audita cada afirmación del README, el deck y el guion contra EVIDENCIA.md, el repo y fuentes públicas directas. Entrega una tabla afirmación→evidencia→veredicto y redacciones corregidas. No aceptes afirmaciones a ciegas ni copies citas sin abrir la fuente.
+  Eres ChatGPT. Tarea T-20 (AGENTS.md §5): audita cada afirmación del README, el deck y el guion contra EVIDENCIA.md (con enlaces de stellar.expert), el repo y fuentes públicas directas que te adjunto. Entrega una tabla afirmación→evidencia→veredicto y redacciones corregidas. No aceptes afirmaciones a ciegas ni copies citas sin abrir la fuente.
   ```
 
 ---
@@ -692,13 +684,19 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
 ---
 
 ### T-24 — Auditoría final (secretos, privacidad, enlaces, comandos)
-- **Responsable:** Grok Bot. **Depende de:** T-23. **Cuándo:** 18-dic.
-- **Pasos:** (0) construir el **snapshot de publicación**: exportar el árbol del repo **sin historial** (`git archive` o copia) **excluyendo** `AGENTS.md`, `docs/internal/`, `.keys/` y todo documento con nombres de personas/organizaciones (revisar también `evidence/txlog.jsonl`); auditar **ese snapshot**; (1) escanear el repo completo (historial incluido) con `rg -n "S[A-Z2-7]{55}"` y revisar `.gitignore`; (2) buscar menciones que vinculen a Esteban/ZEEK/Dev3pack en archivos, historial de commits, `package.json`, licencias y metadatos; (3) comprobar por RPC que **todos** los hashes de tx citados existen y tienen el estado indicado; (4) clonar limpio y correr los comandos del README tal cual; (5) revisar que las versiones fijadas coinciden con lo documentado; (6) verificar que lo que se hace público no contiene llaves ni rutas privadas.
-- **Criterio de aceptación:** informe GO/NO-GO de publicación con cero secretos y cero vínculos prohibidos.
-- **Prompt (Grok Bot):**
+- **Responsable:** **Cursor** (escaneo con **gitleaks** o similar, en la compu de Esteban) + **checklist manual de Esteban**. **Depende de:** T-23. **Cuándo:** 18-dic.
+- **Pasos (Cursor):**
+  0. Construir el **snapshot de publicación**: exportar el árbol del repo **sin historial** (`git archive` o copia) **excluyendo** `AGENTS.md`, `docs/internal/`, `.keys/` y todo documento con nombres de personas/organizaciones (revisar también `evidence/txlog.jsonl`); auditar **ese snapshot**.
+  1. Escanear secretos en el snapshot **y en el historial**: `gitleaks detect --source . --log-opts="--all"` (o `gitleaks git .`; verifica la sintaxis de tu versión con `gitleaks --help`) y `rg -n "S[A-Z2-7]{55}" .`; revisar `.gitignore`.
+  2. Buscar menciones que vinculen a Esteban/ZEEK/Dev3pack en archivos, historial de commits, `package.json`, licencias y metadatos.
+  3. Verificar por RPC que **todos** los hashes de tx citados existen y tienen el estado indicado (y listarlos con enlace completo para que ChatGPT los revise si Esteban quiere una segunda opinión).
+  4. Clonar limpio y correr los comandos del README tal cual.
+- **Checklist manual (Esteban):** abrir el snapshot y confirmar: sin llaves, sin nombres/correos personales, sin `AGENTS.md`/`docs/internal/`, sin rutas privadas; README con límites honestos; enlaces de demo abren en testnet.
+- **Criterio de aceptación:** informe GO/NO-GO de publicación con cero secretos y cero vínculos prohibidos, firmado por la revisión de Cursor y el checklist de Esteban.
+- **Prompt (Cursor):**
   ```
   Contexto: eres una IA colaboradora del proyecto PRIVADO Ancla v2 (hackathon Build Your Bridge de Stellar/Soroban; entrega 20-dic-2026, 8:59 p. m. hora de Costa Rica). Lee completos AGENTS.md y docs/PLAN.md antes de actuar. Reglas duras: nunca imprimas ni pegues llaves privadas; nada público; no contactes a nadie; no inventes resultados, citas ni enlaces (marca [NO VERIFICADO]); horas en hora de Costa Rica; si necesitas una decisión de Esteban, o algo se contradice, o llevas 45 min/3 intentos atascada, detente y avísale (AGENTS.md §1.3).
-  Tarea T-24 (AGENTS.md §5): auditoría final antes de publicar. Escanea secretos (patrón de llave secreta de Stellar) en archivos e historial; busca vínculos prohibidos con personas/organizaciones (ver PLAN §15); verifica por RPC cada hash de tx citado; clona limpio y corre los comandos del README. Entrega GO/NO-GO con evidencia. Si encuentras un secreto, repórtalo SIN imprimirlo.
+  Eres Cursor. Tarea T-24 (AGENTS.md §5): auditoría final antes de publicar. Construye el snapshot de publicación sin historial y sin AGENTS.md ni docs/internal/. Escanea secretos con gitleaks (snapshot e historial) y con rg -n "S[A-Z2-7]{55}"; busca vínculos prohibidos con personas/organizaciones (PLAN §15); verifica por RPC cada hash de tx citado; clona limpio y corre los comandos del README. Entrega GO/NO-GO con evidencia y un checklist manual para que Esteban lo confirme. Si encuentras un secreto, repórtalo SIN imprimirlo.
   ```
 
 ---
@@ -722,7 +720,7 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
   vercel deploy --prod  # producción (opcional)
   ```
 - **Criterio de aceptación:** la URL de Vercel carga la UI; los actos se recorren con passkey creado en ese dominio; no hay secretos en variables de entorno ni en el bundle (revisar el bundle con el escaneo de llaves); la nota de handoff registra la URL (interna).
-- **Entrega:** URL y nota de handoff a Esteban (para el video, T-22) y a Grok Bot (T-24).
+- **Entrega:** URL y nota de handoff a Esteban (para el video, T-22 y checklist de T-24).
 - **Exposición:** el deploy deja una **URL pública**. Esteban dijo que no le preocupa tanto la exposición ("es una hacka"), así que **no es un bloqueo**: es una **recomendación** hacerlo en los últimos días o activar Deployment Protection en previews. Si Esteban prefiere mostrarlo antes, adelante.
 - **Si falla:** si el login o el proyecto fallan, no intentes otras cuentas ni servicios; reporta a Esteban.
 - **Prompt (Cursor):**
@@ -742,7 +740,7 @@ En los prompts, la IA no ve este archivo a menos que Esteban se lo adjunte: **ad
 ---
 
 ### Tareas stretch (solo si el 14-dic está en verde; no son compromiso)
-- **S-01 — Cobertura de sub-llamadas** (Claude Code + Grok Bot): investigar si los `require_auth` anidados del destino aparecen en `auth_contexts` y se pueden validar; hoy no está cubierto [NO VERIFICADO]. Entrega: informe y, si es viable, un test.
+- **S-01 — Cobertura de sub-llamadas** (Claude Code; revisión de ChatGPT): investigar si los `require_auth` anidados del destino aparecen en `auth_contexts` y se pueden validar; hoy no está cubierto [NO VERIFICADO]. Entrega: informe y, si es viable, un test.
 - **S-02 — Demo en mainnet** (Esteban decide, D-5): implica XLM real; solo con aprobación escrita y un monto máximo definido por Esteban; nada de llaves reales en chats. Mainspring/TW en mainnet: dependencias a verificar [NO VERIFICADO].
 - **S-03 — Integración con smart-account-kit / passkey-kit** (Cursor): evaluar si su cliente puede generar la firma para el verifier de OZ (https://github.com/stellar/smart-account-kit; https://github.com/stellar/passkey-kit). Útil para reforzar el bonus de Passkey Kit [NO VERIFICADO si el bonus lo exige].
 - **S-04 — Canario de revocación por prueba de exploit:** **no recomendado** (solidez débil, PLAN §3 / verificación §4); solo si sobra tiempo y todo está verde el 16-dic.
@@ -839,7 +837,7 @@ Hechos del probe:
 | `EscrowPropertiesMismatch` | Cambiar roles tras fondear | Crea otro escrow; fija receptor tras fondear |
 | `__check_auth` re-entrante | Llamar al escrow desde `__check_auth` | Pinea con `pin_receiver` antes (fuera de auth) |
 | friendbot no responde | Límites/caída | Esperar y reintentar; no usar otras fuentes de fondos |
-| Una prueba que antes pasaba ahora falla | Cambio en contratos/versiones/red | No lo maquilles; reporta (§1.3) y pide verificación a Grok Bot |
+| Una prueba que antes pasaba ahora falla | Cambio en contratos/versiones/red | No lo maquilles; reporta (§1.3) y pide una revisión independiente a ChatGPT o Claude chat |
 | Duda de si algo es "oficial" (rúbrica, bonus, hora) | La rúbrica y la lista del bonus no están publicadas/legibles | Marca [NO VERIFICADO]; que Esteban lo confirme en la página oficial |
 
 ---
@@ -904,5 +902,7 @@ Estados permitidos: `Pasa`, `Falla esperada (código leído)`, `Falla esperada (
 - [ ] Capturas de confirmación de envío guardadas.
 
 ## 10. Historial de este documento
+- 10-dic-2026, 3:00 p. m. (hora de Costa Rica): confirmación de Esteban: todo lo de llaves, secretos, identidades de stellar, fondeo y variables de entorno es de Cursor (llaves nuevas; las de las pruebas anteriores no se reutilizan ni se transfieren). Se verificó que el repo https://github.com/Psybre/Ancla.git es **público** y ya contiene `AGENTS.md` y `PLAN.md`. No se hizo push de la versión actualizada (sin acceso de escritura desde esta máquina; además sobrescribiría los archivos existentes).
+- 10-dic-2026, 2:58 p. m. (hora de Costa Rica): pasada final. Esteban ya no usa a Grok Bot en el flujo (solo a demanda). T-01 queda hecho (paquete semilla `ancla-seed.zip`; Esteban lo copia al repo `Psybre/Ancla`). Validación independiente (T-09, T-17) → ChatGPT o Claude chat revisando enlaces de stellar.expert que reporta Cursor. Revisión adversarial de gobernanza (T-12) y verificación de afirmaciones (T-20) → ChatGPT. Auditoría final de secretos/privacidad (T-24) → Cursor (gitleaks) + checklist manual de Esteban.
 - 10-dic-2026, 1:51 p. m. (hora de Costa Rica): ajuste de roles decidido por Esteban: Cursor dueño de todo el montaje/infra (repo local, llaves testnet, deploys y redeploy limpio, scripts de setup, variables de entorno, Vercel) además de la UI/passkey; Claude Code enfocado en contratos, tests y scripts de los actos; Grok Bot solo validación independiente (T-09 y T-17 ya no hacen redeploy). Tareas nuevas: T-02b (workspace Rust, antes parte de T-02), T-26 (entorno/llaves) y T-27 (Vercel). Nota: sin base de datos.
 - 10-dic-2026, 1:02 p. m. (hora de Costa Rica): primera versión, escrita por Grok Bot a pedido de Esteban con base en las pruebas de testnet del 10-dic. Los siguientes cambios deben registrarse aquí con fecha, hora de CR y autor (IA o persona).
