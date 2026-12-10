@@ -7,7 +7,7 @@
 #![no_std]
 use soroban_sdk::{
     auth::{Context, ContractContext, CustomAccountInterface},
-    contract, contractclient, contracterror, contractimpl, contracttype,
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     crypto::Hash,
     panic_with_error, Address, BytesN, Env, Executable, IntoVal, Map, String, Symbol, Val, Vec,
 };
@@ -35,6 +35,30 @@ enum Key {
 pub struct RcvPin {
     pub receiver: Address,
     pub hash: BytesN<32>,
+}
+
+/// Emitted when an account-level pin is set or replaced.
+#[contractevent(topics = ["pinned"])]
+pub struct Pinned {
+    #[topic]
+    pub target: Address,
+    pub wasm_hash: BytesN<32>,
+}
+
+/// Emitted when a Trustless Work escrow's receiver code is pinned.
+#[contractevent(topics = ["receiver_pinned"])]
+pub struct ReceiverPinned {
+    #[topic]
+    pub escrow: Address,
+    pub receiver: Address,
+    pub wasm_hash: BytesN<32>,
+}
+
+/// Emitted when the guard (function names + allowed hashes) is replaced.
+#[contractevent(topics = ["guard_set"])]
+pub struct GuardSet {
+    pub fns: Vec<Symbol>,
+    pub allowed: Vec<BytesN<32>>,
 }
 
 #[contracterror]
@@ -84,14 +108,24 @@ impl PinnedAccount {
     pub fn set_account_pin(e: &Env, target: Address, wasm_hash: BytesN<32>) {
         e.current_contract_address().require_auth();
         let mut pins: Map<Address, BytesN<32>> = e.storage().instance().get(&Key::Pins).unwrap();
-        pins.set(target, wasm_hash);
+        pins.set(target.clone(), wasm_hash.clone());
         e.storage().instance().set(&Key::Pins, &pins);
+        Pinned { target, wasm_hash }.publish(e);
+    }
+    /// View: the Wasm hash `target` resolves to TODAY (follows CAP-85 external references),
+    /// or `None` if it is not a Wasm contract. This is the value the pin checks compare against.
+    pub fn resolved_hash(_e: &Env, target: Address) -> Option<BytesN<32>> {
+        match target.executable() {
+            Some(Executable::Wasm(h)) => Some(h),
+            _ => None,
+        }
     }
     /// Self-auth: guarded function names + allowed Wasm hashes (replaces previous guard).
     pub fn set_guard(e: &Env, fns: Vec<Symbol>, allowed: Vec<BytesN<32>>) {
         e.current_contract_address().require_auth();
         e.storage().instance().set(&Key::GuardFns, &fns);
         e.storage().instance().set(&Key::GuardAllowed, &allowed);
+        GuardSet { fns, allowed }.publish(e);
     }
     pub fn guard(e: &Env) -> (Vec<Symbol>, Vec<BytesN<32>>) {
         (
@@ -128,8 +162,20 @@ impl PinnedAccount {
             .instance()
             .get(&Key::RcvPins)
             .unwrap_or(Map::new(e));
-        m.set(escrow, RcvPin { receiver, hash: h });
+        m.set(
+            escrow.clone(),
+            RcvPin {
+                receiver: receiver.clone(),
+                hash: h.clone(),
+            },
+        );
         e.storage().instance().set(&Key::RcvPins, &m);
+        ReceiverPinned {
+            escrow,
+            receiver,
+            wasm_hash: h,
+        }
+        .publish(e);
     }
     pub fn receiver_pins(e: &Env) -> Map<Address, RcvPin> {
         e.storage()
@@ -246,3 +292,6 @@ impl SmartAccount for PinnedAccount {}
 
 #[contractimpl(contracttrait)]
 impl ExecutionEntryPoint for PinnedAccount {}
+
+#[cfg(test)]
+mod test;

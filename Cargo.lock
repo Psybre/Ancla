@@ -25,6 +25,8 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 name = "ancla-account"
 version = "0.1.0"
 dependencies = [
+ "ancla-revocation-registry",
+ "mainspring-spring",
  "soroban-sdk",
  "stellar-accounts",
 ]
@@ -1153,6 +1155,14 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "mainspring-spring"
+version = "0.1.0"
+source = "git+https://github.com/mainspring-labs/mainspring-contracts?rev=e16cbf96b78ec6d96a3e02040f268e5f4b863d2c#e16cbf96b78ec6d96a3e02040f268e5f4b863d2c"
+dependencies = [
+ "soroban-sdk",
 ]
 
 [[package]]
