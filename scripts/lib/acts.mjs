@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as S from '@stellar/stellar-sdk';
 import {
-  ROOT, IDENTITY, kp, invoke, simulateRead, loadDeployments, server, xdr, nativeToScVal, scValToNative,
+  ROOT, IDENTITY, PASS, sorobanDataOf, kp, invoke, simulateRead, loadDeployments, server, xdr, nativeToScVal, scValToNative,
   addr, str, vec, map, sym, u32, bytes, signerExt, call,
 } from './core.mjs';
 import { passkeySigner, testPasskey } from './passkey-signer.mjs';
@@ -83,17 +83,15 @@ export async function views(ctx) {
 }
 
 // ---- helpers ---------------------------------------------------------------------------------------
-function swapCode(dataB64, from, to) {
-  const b = new S.SorobanDataBuilder(xdr.SorobanTransactionData.fromXDR(dataB64, 'base64'));
-  const f = codeKey(from).toXDR('base64');
-  if (from !== to) b.setReadOnly(b.getReadOnly().map((k) => (k.toXDR('base64') === f ? codeKey(to) : k)));
-  b.setResourceFee(50_000_000n);
-  return b.build();
+/** stellar-sdk 17 gives ScSymbol as { bytes } (older: Buffer or string). */
+function symText(sym) {
+  if (typeof sym === 'string') return sym;
+  const raw = sym?.bytes ?? sym?.value ?? sym;
+  return Buffer.from(raw?.type === 'Buffer' ? raw.data : raw).toString('utf8');
 }
-
-function symbols(node, out = []) {
+export function symbols(node, out = []) {
   if (!node || typeof node !== 'object') return out;
-  if (node.type === 'scvSymbol') out.push(Buffer.from(node.sym).toString('utf8'));
+  if (node.type === 'scvSymbol') out.push(symText(node.sym));
   for (const v of Array.isArray(node) ? node : Object.values(node)) symbols(v, out);
   return out;
 }
@@ -109,15 +107,44 @@ export async function eventSymbols(hash) {
   return [...syms];
 }
 
-/** Resubmits a blocked agent call on-chain and reads its contract code from the diagnostic events. */
+/**
+ * Resubmits a blocked agent call on-chain and reads its contract code from the diagnostic events.
+ * The footprint is the base data (code entry swapped to what the target resolves to today) UNIONED with
+ * the simulation footprint of this very attempt (`blocked.data1`: has the selected rule's entries) and with the
+ * footprint of a policy-path withdraw (has the registry, which a bypass-rule withdraw never touches). Without
+ * the union, a missing entry fails with Error(Storage, ExceededLimit) and no contract code (T-14 run, #102).
+ */
 async function forceOnChain(ctx, label, op, blocked, baseDataB64, baseCode, expected) {
   const current = await resolvedHash(ctx);
-  const fd = swapCode(baseDataB64, baseCode, current);
+  const key = (k) => k.toXDR('base64');
+  const swapKey = (k) => (baseCode && key(k) === key(codeKey(baseCode)) ? codeKey(current) : k);
+  const builder = (b64) => new S.SorobanDataBuilder(xdr.SorobanTransactionData.fromXDR(b64, 'base64'));
+  const base = builder(baseDataB64);
+  base.setReadOnly(base.getReadOnly().map(swapKey));
+  const have = new Set([...base.getReadOnly(), ...base.getReadWrite()].map(key));
+  const donors = [];
+  if (blocked.data1) donors.push(new S.SorobanDataBuilder(blocked.data1));
+  if (ctx.state.policyData) donors.push(builder(ctx.state.policyData));
+  const extra = [];
+  for (const d of donors) {
+    for (const k0 of [...d.getReadOnly(), ...d.getReadWrite()]) {
+      const k = swapKey(k0);
+      if (!have.has(key(k))) { have.add(key(k)); extra.push(k); }
+    }
+  }
+  if (extra.length) base.setReadOnly([...base.getReadOnly(), ...extra]).setResources(60_000_000, 100_000, 60_000);
+  const fd = base.setResourceFee(50_000_000n).build();
   const r = await invoke(label, ctx.agent, op, {}, { reuseAuth: blocked.auth, forceData: fd });
-  if (!r.hash) return { ...brief(r), expected, confirmed: false, note: 'tx was not accepted into a ledger' };
+  if (!r.hash) return { ...brief(r), expected, confirmed: false, extraKeys: extra.length, note: 'tx was not accepted into a ledger' };
   const d = await diag(r.hash);
   const confirmed = !r.ok && d.contractCodes.includes(expected) && !d.footprintError;
-  return { ...brief(r), expected, contractCodes: d.contractCodes, footprintError: d.footprintError, confirmed };
+  return { ...brief(r), expected, contractCodes: d.contractCodes, footprintError: d.footprintError, extraKeys: extra.length, confirmed };
+}
+
+/** SorobanTransactionData (base64) of a tx already on the chain (e.g. a successful policy-path withdraw). */
+export async function dataOfTx(hash) {
+  const r = await server.getTransaction(hash);
+  return sorobanDataOf(S.TransactionBuilder.fromXDR(r.envelopeXdr, PASS)).toXDR('base64');
 }
 
 /** Agent withdraw through rule `rid`. If blocked, leaves the block on-chain and reads its code. */
@@ -128,6 +155,10 @@ export async function agentWithdraw(ctx, { rid = ctx.agentRule, expected, label 
   if (r.ok) {
     ctx.state.lastData = r.data.toXDR('base64');
     ctx.state.lastCode = before;
+    if (rid === ctx.agentRule) { // policy path: its footprint includes the registry
+      ctx.state.policyData = ctx.state.lastData;
+      ctx.state.policyCode = before;
+    }
     saveState(ctx);
     return { outcome: 'pass', ...brief(r) };
   }

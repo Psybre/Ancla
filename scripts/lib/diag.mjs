@@ -38,6 +38,9 @@ export async function diag(hash) {
     walk(G(v0, 'data'), codes, messages);
   }
   const contractCodes = [...new Set(codes.filter((c) => c.type === 'contract').map((c) => c.code))];
-  const footprintError = messages.some((m) => /outside of the footprint/i.test(m));
+  // Missing footprint entries surface either as that message or as Error(Storage, ExceededLimit):
+  // both mean the forced tx was malformed, so neither counts as evidence of an Ancla check.
+  const footprintError = messages.some((m) => /outside of the footprint/i.test(m))
+    || codes.some((c) => c.type === 'storage' && /exceededlimit/i.test(String(c.code)));
   return { status: r.status, contractCodes, codes, messages, footprintError };
 }
