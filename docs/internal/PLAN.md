@@ -259,7 +259,7 @@ TW es una plataforma de escrows en Soroban. Es parte del jurado y apoya la hacka
 
 ## 8. Lo ya probado (con enlaces)
 
-Todo en **Stellar testnet** (protocolo 28), 10-dic-2026, con llaves nuevas de testnet fondeadas solo con friendbot. Herramientas: stellar-cli 30.0.1, `@stellar/stellar-sdk` 17.5.0, soroban-sdk 28.0.0, OZ stellar-contracts 0.8.0 (commit `1f88887`), Mainspring (commit `e16cbf9`). Los informes completos están en `ancla-probe/dia1-testnet.md`, `ancla-probe/trustless-work.md`, `ancla-probe/tw-receptor-fijado.md` y `ancla-v2-verificacion.md`. La bitácora de transacciones está en `ancla-probe/txlog.jsonl`.
+Todo en **Stellar testnet** (protocolo 28 al momento de esas pruebas), 10-dic-2026, con llaves nuevas de testnet fondeadas solo con friendbot. A las 3:45 p. m. CR del mismo día, `stellar network info --network testnet` reportó Protocol Version 30 (T-26). La passphrase de testnet no cambió. Herramientas: stellar-cli 30.0.1, `@stellar/stellar-sdk` 17.5.0, soroban-sdk 28.0.0, OZ stellar-contracts 0.8.0 (commit `1f88887`), Mainspring (commit `e16cbf9`). Los informes completos están en `ancla-probe/dia1-testnet.md`, `ancla-probe/trustless-work.md`, `ancla-probe/tw-receptor-fijado.md` y `ancla-v2-verificacion.md`. La bitácora de transacciones está en `ancla-probe/txlog.jsonl`.
 
 ### 8.1 Verificación de las afirmaciones de dos IAs (ancla-v2-verificacion.md, 10-dic)
 - ✅ `Address::executable()` devuelve el hash resuelto para referencias CAP-85.

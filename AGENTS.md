@@ -131,7 +131,7 @@ ancla/                          # repo PRIVADO hasta T-25
 | Mainspring (`mainspring-contracts`) | commit `e16cbf9` (v0.1, sin auditar) |
 | `@stellar/stellar-sdk` (JS) | 17.5.0 |
 | Node | 24.x (en la caja: v24.22.3) |
-| Red | Stellar testnet, protocolo 28; RPC `https://soroban-testnet.stellar.org`; passphrase `Test SDF Network ; September 2015` |
+| Red | Stellar testnet. El plan del 10-dic habla de protocolo 28. A las 3:45 p. m. CR de ese día, `stellar network info --network testnet` reportó Protocol Version 30. RPC `https://soroban-testnet.stellar.org`; passphrase `Test SDF Network ; September 2015` |
 
 [NO VERIFICADO] si `stellar-accounts` 0.8.0 está publicado en crates.io: el probe usó el repo de OZ clonado y los contratos de Ancla vivían **dentro** del workspace de OZ (`examples/ancla/*`). Para el repo propio, T-02 debe resolver la dependencia con `git = "...", rev = "1f88887"` o con un submódulo/vendor, y documentar lo que funcione.
 
@@ -903,6 +903,7 @@ Estados permitidos: `Pasa`, `Falla esperada (código leído)`, `Falla esperada (
 - [ ] Capturas de confirmación de envío guardadas.
 
 ## 10. Historial de este documento
+- 10-dic-2026, 3:45 p. m. (hora de Costa Rica): Cursor, T-26. Rust stable 1.100.1 con `wasm32v1-none`, stellar-cli 30.0.1 y Node 24.24.0 en este entorno. Cuatro identidades nuevas de testnet, fondeadas con Friendbot. La red reportó protocolo 30.
 - 10-dic-2026, 3:24 p. m. (hora de Costa Rica): Esteban eligió MIT para el código de Ancla (D-7). El aviso de copyright usa la identidad Psybre. Mainspring en `reference/poc/` sigue en Apache-2.0.
 - 10-dic-2026, 3:22 p. m. (hora de Costa Rica): Esteban confirmó que está inscrito en Build Your Bridge y que tiene perfil de Stellar Passport (D-2).
 - 10-dic-2026, 3:18 p. m. (hora de Costa Rica): Esteban decidió que https://github.com/Psybre/Ancla.git se queda público. La regla de repo privado queda reemplazada para ese repo. Sigue prohibido vincular a Esteban, ZEEK o Dev3pack.
