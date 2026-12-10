@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ancla — passkey</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">Ancla · testnet</p>
+        <h1>Passkey de la cuenta</h1>
+        <p class="lede">
+          Crea una llave en este navegador y firma el digest de autorización. El passkey queda en
+          este dispositivo. La dirección de la cuenta y el payload de 32 bytes los entrega el host
+          cuando haya un despliegue.
+        </p>
+      </header>
+
+      <section class="panel" id="create-panel">
+        <h2>1. Crear</h2>
+        <p class="note" id="rpid"></p>
+        <button type="button" id="create">Crear passkey</button>
+        <p class="status" id="create-status">Todavía no hay un passkey en esta página.</p>
+        <dl id="created" hidden>
+          <div><dt>Clave pública</dt><dd id="pubkey"></dd></div>
+          <div><dt>Credential id</dt><dd id="cred"></dd></div>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <h2>2. Firmar</h2>
+        <label>
+          Cuenta (C…)
+          <input id="account" autocomplete="off" spellcheck="false" placeholder="C…" />
+        </label>
+        <label>
+          Verifier WebAuthn (C…)
+          <input id="verifier" autocomplete="off" spellcheck="false" placeholder="C…" />
+        </label>
+        <label>
+          signature_payload, 32 bytes en hex
+          <input id="payload" autocomplete="off" spellcheck="false" value="0707070707070707070707070707070707070707070707070707070707070707" />
+        </label>
+        <label>
+          Reglas de contexto, separadas por coma
+          <input id="rules" autocomplete="off" value="1" />
+        </label>
+        <button type="button" id="sign" disabled>Firmar digest</button>
+        <p class="status" id="sign-status"></p>
+        <dl id="signed" hidden>
+          <div><dt>Digest</dt><dd id="digest"></dd></div>
+          <div><dt>Firma r‖s</dt><dd id="sig"></dd></div>
+          <div><dt>AuthPayload</dt><dd id="auth"></dd></div>
+        </dl>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

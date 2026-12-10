@@ -903,6 +903,7 @@ Estados permitidos: `Pasa`, `Falla esperada (código leído)`, `Falla esperada (
 - [ ] Capturas de confirmación de envío guardadas.
 
 ## 10. Historial de este documento
+- 10-dic-2026, 4:29 p. m. (hora de Costa Rica): Cursor, T-06. Cliente passkey en `app/` (Vite + TypeScript). Los tests comparan digest, sig_data y key_data con el vector de T-05. La ceremonia real en el navegador de Esteban queda pendiente.
 - 10-dic-2026, 3:45 p. m. (hora de Costa Rica): Cursor, T-26. Rust stable 1.100.1 con `wasm32v1-none`, stellar-cli 30.0.1 y Node 24.24.0 en este entorno. Cuatro identidades nuevas de testnet, fondeadas con Friendbot. La red reportó protocolo 30.
 - 10-dic-2026, 3:24 p. m. (hora de Costa Rica): Esteban eligió MIT para el código de Ancla (D-7). El aviso de copyright usa la identidad Psybre. Mainspring en `reference/poc/` sigue en Apache-2.0.
 - 10-dic-2026, 3:22 p. m. (hora de Costa Rica): Esteban confirmó que está inscrito en Build Your Bridge y que tiene perfil de Stellar Passport (D-2).
