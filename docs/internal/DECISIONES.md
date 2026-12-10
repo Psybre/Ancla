@@ -38,11 +38,11 @@ Registro de D-x. Plantilla: AGENTS.md §8.3.
 - Motivo: no hubo otro nombre.
 - Impacto en tareas: README, deck y entrega.
 
-## D-7 — Licencia (2026-12-10 3:08 p. m. CR)
-- Decisión: MIT o Apache-2.0, sin elegir una de las dos. T-02 no crea `LICENSE`.
-- Quién decidió: default de PLAN §14, que deja las dos opciones. Falta que Esteban elija una.
-- Motivo: el default no fija un solo archivo de licencia.
-- Impacto en tareas: el archivo `LICENSE` espera esa elección. No bloquea T-02b.
+## D-7 — Licencia (2026-12-10 3:24 p. m. CR)
+- Decisión: MIT para el código de Ancla. El titular en el aviso es Psybre, la identidad pública del repo. La copia de referencia de Mainspring en `reference/poc/contracts/mainspring/` sigue en Apache-2.0, como declara su `Cargo.toml`. MIT no relicencia esos archivos.
+- Quién decidió: Esteban, en el chat del 10-dic-2026, 3:24 p. m. CR, al aceptar la recomendación.
+- Motivo: OpenZeppelin Stellar declara MIT, y el prototipo de Ancla vivía en ese workspace. Apache-2.0 no hacía falta para este proyecto.
+- Impacto en tareas: `LICENSE` está en la raíz. T-02b debe fijar `license = "MIT"` en el `Cargo.toml` del workspace. No cambiar la licencia declarada de Mainspring.
 
 ## D-8 — Quién toca llaves (2026-12-10 3:08 p. m. CR)
 - Decisión: solo Cursor. Llaves nuevas de testnet, fondeo solo con Friendbot, leídas del keystore de stellar. Las llaves de las pruebas anteriores no se reutilizan ni se transfieren. T-02 no las genera.

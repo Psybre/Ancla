@@ -473,7 +473,7 @@ Defaults propuestos (si Esteban no contesta, los agentes usan el default y lo re
 | D-4 | Modelo de gobernanza del registro (sección 4.8) | La propuesta de la sección 4.8 |
 | D-5 | ¿Se hace stretch en mainnet (S-02)? Implica XLM real y riesgo | No, salvo que el 14-dic esté en verde |
 | D-6 | Nombre público del proyecto | "Ancla" (verificar que no choque con otro proyecto del evento [NO VERIFICADO]) |
-| D-7 | Licencia del repo | MIT o Apache-2.0 (como OZ y Mainspring) |
+| D-7 | Licencia del repo | **Decidido el 10-dic-2026, 3:24 p. m. CR: MIT** para el código de Ancla (aviso a nombre de Psybre). Mainspring en `reference/poc/` sigue en Apache-2.0. |
 | D-8 | ¿Qué IAs tienen acceso a qué máquina? Las llaves de testnet nunca se comparten por chat | **Cursor** genera las llaves de testnet en la compu de Esteban (keystore de stellar, Friendbot) y es dueño de la infra; las demás IAs **no tocan llaves**: si una tarea necesita una tx firmada en testnet, la ejecuta Cursor |
 
 ---
