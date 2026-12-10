@@ -135,3 +135,6 @@ impl CodePinPolicy {
             .get(&Key::Pin(smart_account, context_rule_id))
     }
 }
+
+#[cfg(test)]
+mod test;

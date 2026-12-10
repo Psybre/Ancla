@@ -35,6 +35,8 @@ dependencies = [
 name = "ancla-code-pin-policy"
 version = "0.1.0"
 dependencies = [
+ "ancla-revocation-registry",
+ "mainspring-spring",
  "soroban-sdk",
  "stellar-accounts",
 ]
