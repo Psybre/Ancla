@@ -21,3 +21,5 @@ ancla-revocation-registry = { path = "../revocation-registry" }
 # Mainspring v0.1 (unaudited) pinned to the commit used in the PoC; used only as the CAP-85 tag owner in tests.
 mainspring-spring = { git = "https://github.com/mainspring-labs/mainspring-contracts", rev = "e16cbf96b78ec6d96a3e02040f268e5f4b863d2c" }
 ancla-code-pin-policy = { path = "../code-pin-policy" }
+ancla-webauthn-verifier = { path = "../webauthn-verifier" }
+p256 = { version = "0.13.2", features = ["ecdsa"] }
