@@ -2,11 +2,11 @@
 
 Registro de D-x. Plantilla: AGENTS.md §8.3.
 
-## D-1 — Repo de trabajo e identidad de commits (2026-12-10 3:08 p. m. CR)
-- Decisión: El repo de trabajo es https://github.com/Psybre/Ancla.git. Los commits salen como `Psybre <142825992+Psybre@users.noreply.github.com>`, sin coautor y sin trailer de IA. La visibilidad del repo ya es **pública** (verificada el 10-dic-2026). No se cambió en T-02. El default de PLAN §14 (repo privado hasta el 19-dic y un snapshot público nuevo en T-25) sigue pendiente de una orden explícita para cambiar la visibilidad.
-- Quién decidió: Esteban, en el chat del 10-dic (identidad Psybre y seguir sobre este repo). La visibilidad no se decidió de nuevo.
-- Motivo: Esteban pidió esa identidad y arrancar T-02 sobre el repo que ya existe.
-- Impacto en tareas: T-02 y las que siguen commitean con esa identidad. Hacer el repo privado, o publicar un snapshot limpio, queda para cuando Esteban lo pida (T-25).
+## D-1 — Repo de trabajo e identidad de commits (2026-12-10 3:18 p. m. CR)
+- Decisión: El repo de trabajo es https://github.com/Psybre/Ancla.git y **se queda público**. Los commits salen como `Psybre <142825992+Psybre@users.noreply.github.com>`, sin coautor y sin trailer de IA. Push a ese repo está permitido. No se crean otros repos, gists, issues ni posts. Sigue prohibido vincular a Esteban, ZEEK o Dev3pack (nombre real, correo personal, organización).
+- Quién decidió: Esteban, en el chat del 10-dic-2026, 3:18 p. m. CR ("lo dejamos público"). La identidad Psybre la pidió antes, el mismo día.
+- Motivo: Esteban rechazó pasar el repo a privado.
+- Impacto en tareas: las IAs pueden pushear a `Psybre/Ancla`. El default de PLAN §14 que pedía repo privado hasta el 19-dic queda reemplazado por esta decisión.
 
 ## D-2 — Inscripción en la hackathon y Passport (2026-12-10 3:08 p. m. CR)
 - Decisión: [NO VERIFICADO]. No hay confirmación en este chat de que el registro de Build Your Bridge ni el perfil de Stellar Passport existan.

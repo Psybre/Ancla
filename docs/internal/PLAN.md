@@ -4,8 +4,7 @@
 >
 > Versión: 10-dic-2026, 1:02 p. m. (hora de Costa Rica, UTC-6). Autor: Grok Bot, con base en las pruebas y verificaciones hechas el 10-dic-2026.
 > Dueño del proyecto y única persona del equipo: Esteban (compite solo).
-> **Repo:** https://github.com/Psybre/Ancla.git (privado hasta la entrega; no vincular a Esteban antes de la entrega, ver D-1).
-> ⚠️ **Visibilidad real del repo (verificada el 10-dic-2026, ~3:00 p. m. hora de CR, vía API de GitHub):** https://github.com/Psybre/Ancla.git es **PÚBLICO** y ya contiene `AGENTS.md` y `PLAN.md` en la raíz (commit `c3ca9737`, "Add AGENTS.md and PLAN.md."). Estos documentos se escribieron como **internos** (estrategia, reglas de confidencialidad, nombres de organizaciones). **Esteban debe decidir** si los deja públicos, los mueve o los recorta. No se sobrescribió nada en el repo.
+> **Repo:** https://github.com/Psybre/Ancla.git. **Público**, por decisión de Esteban el 10-dic-2026, 3:18 p. m. hora de CR. No vincular a Esteban, ZEEK ni Dev3pack (ver D-1).
 > **Paquete semilla:** `ancla-seed.zip` (✅ hecho el 10-dic-2026): `AGENTS.md`, `PLAN.md` y `reference/poc/` (prototipo probado en testnet).
 
 **Leyenda de este documento**
@@ -34,7 +33,7 @@ Regla de oro: **no inventes resultados, citas, enlaces ni probabilidades.** Si a
 8. **Fechas clave:** construcción 8–20 dic; entrega **20-dic, 8:59 p. m. hora de Costa Rica** (según captura de Stellar Passport de Esteban; la hora exacta no se verificó en la página oficial); resultados 30-dic.
 9. **Corte interno:** 14-dic funcionalidad completa en testnet; 15-dic a 19-dic documentación, video y buffer; meta de entrega: **19-dic** (el 20 queda de reserva).
 10. **Nota honesta de Grok Bot:** ≈6,6/10 con rúbrica *no oficial*. No hay probabilidades de ganar.
-11. **Reglas duras:** repos privados, nada público antes de tiempo, no vincular a Esteban/ZEEK/Dev3pack antes de la entrega, **nunca imprimir llaves privadas**, no contactar a nadie ni publicar sin aprobación.
+11. **Reglas duras:** el repo de trabajo https://github.com/Psybre/Ancla.git se queda público (Esteban, 10-dic-2026, 3:18 p. m. CR); no vincular a Esteban/ZEEK/Dev3pack; **nunca imprimir llaves privadas**; no contactar a nadie ni publicar en otros canales sin aprobación.
 12. **Siguiente acción concreta:** T-00 (confirmaciones de Esteban) y copiar el paquete semilla `ancla-seed.zip` (T-01, ✅ hecho) al repo `Psybre/Ancla`; luego T-02 (Cursor).
 
 ---
@@ -61,7 +60,7 @@ Fuentes: página oficial de Rise In (https://www.risein.com/programs/build-your-
 - Gana quien usa una primitiva real de Stellar con un usuario concreto; pesa mucho la demo viva (mejor en mainnet), repo pulido (CI, README, video) y los módulos de infraestructura también ganan.
 - Nodus (compensación de deudas) ya ganó con este organizador; no es relevante para Ancla.
 
-⚠️ **Conflicto de reglas a resolver [DECIDE ESTEBAN]:** Passport exige GitHub conectado y repo público, pero la regla del proyecto dice "no vincular a Esteban/ZEEK/Dev3pack antes de la entrega". Ver sección 14, decisión D-1.
+⚠️ **D-1 resuelta (10-dic-2026, 3:18 p. m. CR):** el repo de trabajo se queda público. Sigue prohibido vincular a Esteban, ZEEK o Dev3pack. Passport y la inscripción son D-2, todavía sin confirmar.
 
 ---
 
@@ -468,7 +467,7 @@ Defaults propuestos (si Esteban no contesta, los agentes usan el default y lo re
 
 | ID | Decisión | Default propuesto |
 |---|---|---|
-| D-1 | Passport exige GitHub conectado y repo público, pero la regla dice "no vincular a Esteban/ZEEK/Dev3pack antes de la entrega". ¿Desde qué cuenta de GitHub se crea el repo privado y cuándo se hace público? | El repo de trabajo de Esteban es **https://github.com/Psybre/Ancla.git** (Psybre = su usuario de GitHub). Mantenerlo **privado** hasta el 19-dic [confirmar visibilidad]; publicar en T-25, con su aprobación escrita, un repo público **nuevo** creado desde un snapshot limpio (sin historial, sin `AGENTS.md` ni `docs/internal/`, que contienen estrategia y nombres internos). No usar el nombre de la organización ZEEKCR |
+| D-1 | ¿El repo de trabajo se queda público? | **Decidido el 10-dic-2026, 3:18 p. m. CR: sí, https://github.com/Psybre/Ancla.git se queda público.** Identidad de commits: Psybre. No usar el nombre de la organización ZEEKCR ni el nombre real de Esteban. |
 | D-2 | ¿Confirmaste que quedaste inscrito en la hackathon y en Passport? (el registro cerró entre el 7 y el 9-dic; hay una inconsistencia en la página) | Esteban lo confirma hoy |
 | D-3 | Idioma del README y deck | Inglés como principal (jurado SDF/OZ), con resumen en español (Stellar Chile) |
 | D-4 | Modelo de gobernanza del registro (sección 4.8) | La propuesta de la sección 4.8 |
@@ -481,7 +480,7 @@ Defaults propuestos (si Esteban no contesta, los agentes usan el default y lo re
 
 ## 15. Reglas del proyecto (obligatorias)
 
-1. **Repos privados** hasta la entrega (T-25). `PLAN.md` y `AGENTS.md` son **internos**: no deben aparecer en el repo público (contienen estrategia, reglas y nombres de organizaciones). Nada de gists, pushes públicos, posts, issues ni PRs públicos antes de tiempo.
+1. **Repo de trabajo público.** Esteban decidió el 10-dic-2026, 3:18 p. m. hora de CR, que https://github.com/Psybre/Ancla.git se queda público, aunque contiene estrategia y nombres de organizaciones. Push a ese repo está permitido. Nada de otros repos, gists, posts ni issues.
 2. **No vincular** a Esteban, ZEEK ni Dev3pack con este proyecto antes de la entrega (ni en commits públicos, ni en perfiles, ni en el README previo a la entrega). Ver D-1.
 3. **Llaves privadas: nunca imprimirlas, pegarlas en chats, commitearlas ni mostrarlas.** Carpetas **no tocar / no mostrar**: `ancla-probe/keys/` y `plazo-poc/rewind/keys/` (en la caja de Grok Bot). **Confirmación de Esteban (10-dic, 3:00 p. m. hora de CR): todo lo de llaves, secretos, identidades de stellar, fondeo y variables de entorno es de Cursor.** Cursor genera **llaves nuevas** de testnet (fondeo **solo con Friendbot**) y hace el redeploy limpio; **las llaves de las pruebas de Grok Bot no se reutilizan ni se transfieren**. Ninguna otra IA tiene tareas que toquen llaves.
 4. **No contactar a nadie** (organizadores, jurado, autores de Mainspring, TW, OZ, etc.) ni publicar sin aprobación explícita de Esteban.
