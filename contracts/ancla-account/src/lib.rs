@@ -298,6 +298,8 @@ mod test;
 #[cfg(test)]
 mod test_bypass;
 #[cfg(test)]
+mod test_expiry;
+#[cfg(test)]
 mod test_mainspring;
 #[cfg(test)]
 mod test_passkey;
