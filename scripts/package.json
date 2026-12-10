@@ -1,0 +1,15 @@
+{
+  "name": "ancla-scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ancla v2 testnet and test-vector scripts",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "gen:webauthn": "node lib/webauthn-vectors.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}

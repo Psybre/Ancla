@@ -23,3 +23,4 @@ mainspring-spring = { git = "https://github.com/mainspring-labs/mainspring-contr
 ancla-code-pin-policy = { path = "../code-pin-policy" }
 ancla-webauthn-verifier = { path = "../webauthn-verifier" }
 p256 = { version = "0.13.2", features = ["ecdsa"] }
+serde_json = "1"

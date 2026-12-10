@@ -284,3 +284,55 @@ fn measure_cost_of_passkey_check_auth() {
         .set_guard(&fns, &Vec::from_array(&s.env, [s.v1.clone()]));
     measure(&s, "passkey_plus_account_pin_plus_guard");
 }
+
+// ---------- cross-language vector (scripts/lib/webauthn-vectors.mjs) ----------
+
+fn unhex(s: &str) -> std::vec::Vec<u8> {
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+        .collect()
+}
+
+/// The browser-side generator (JS) and the on-chain verifier agree on every byte: the preimage
+/// digest computed in JS equals the one Rust computes, and the verifier accepts the JS signature.
+#[test]
+fn js_generated_vector_matches_rust_preimage_and_verifies() {
+    use ancla_webauthn_verifier::WebauthnVerifierContractClient;
+    let v: serde_json::Value =
+        serde_json::from_str(include_str!("../testdata/webauthn-vector.json")).unwrap();
+    let s = |k: &str| std::string::String::from(v[k].as_str().unwrap());
+    let e = Env::default();
+
+    let ids = Vec::from_array(&e, [v["context_rule_ids"][0].as_u64().unwrap() as u32]);
+    let payload: [u8; 32] = unhex(&s("signature_payload")).try_into().unwrap();
+    let digest = AuthDigestPreimage {
+        account: Address::from_str(&e, &s("account")),
+        signature_payload: BytesN::from_array(&e, &payload),
+        context_rule_ids: ids,
+    }
+    .digest(&e);
+    assert_eq!(
+        digest.to_array().to_vec(),
+        unhex(&s("digest")),
+        "preimage XDR differs between JS and Rust"
+    );
+
+    let verifier = e.register(WebauthnVerifierContract, ());
+    let client = WebauthnVerifierContractClient::new(&e, &verifier);
+    let ok = client.verify(
+        &Bytes::from_slice(&e, &unhex(&s("digest"))),
+        &Bytes::from_slice(&e, &unhex(&s("key_data"))),
+        &Bytes::from_slice(&e, &unhex(&s("sig_data_xdr"))),
+    );
+    assert!(ok);
+    // the same assertion for a different digest must fail (challenge no longer matches)
+    let other = Bytes::from_slice(&e, &[9u8; 32]);
+    assert!(client
+        .try_verify(
+            &other,
+            &Bytes::from_slice(&e, &unhex(&s("key_data"))),
+            &Bytes::from_slice(&e, &unhex(&s("sig_data_xdr"))),
+        )
+        .is_err());
+}

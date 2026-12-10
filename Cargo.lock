@@ -30,6 +30,7 @@ dependencies = [
  "ancla-webauthn-verifier",
  "mainspring-spring",
  "p256",
+ "serde_json",
  "soroban-sdk",
  "stellar-accounts",
 ]
