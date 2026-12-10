@@ -295,3 +295,5 @@ impl ExecutionEntryPoint for PinnedAccount {}
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_mainspring;

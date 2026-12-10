@@ -16,8 +16,8 @@ use soroban_sdk::{
     Bytes, ContractExecutable, ContractExecutableRef, InvokeError,
 };
 
-const V1_WASM: &[u8] = include_bytes!("../testdata/tipjar_v1.wasm");
-const V2_WASM: &[u8] = include_bytes!("../testdata/tipjar_v2.wasm");
+pub(crate) const V1_WASM: &[u8] = include_bytes!("../testdata/tipjar_v1.wasm");
+pub(crate) const V2_WASM: &[u8] = include_bytes!("../testdata/tipjar_v2.wasm");
 
 /// Minimal stand-in for a Trustless Work escrow: only `get_escrow().roles.receiver`.
 #[contract]
@@ -44,20 +44,20 @@ impl MockEscrow {
     }
 }
 
-struct S {
-    env: Env,
-    owner: Address,
-    acct: Address,
-    acct_client: PinnedAccountClient<'static>,
-    registry: RevocationRegistryClient<'static>,
-    spring: SpringClient<'static>,
-    tag: String,
-    v1: BytesN<32>,
-    v2: BytesN<32>,
-    jar: Address,
+pub(crate) struct S {
+    pub(crate) env: Env,
+    pub(crate) owner: Address,
+    pub(crate) acct: Address,
+    pub(crate) acct_client: PinnedAccountClient<'static>,
+    pub(crate) registry: RevocationRegistryClient<'static>,
+    pub(crate) spring: SpringClient<'static>,
+    pub(crate) tag: String,
+    pub(crate) v1: BytesN<32>,
+    pub(crate) v2: BytesN<32>,
+    pub(crate) jar: Address,
 }
 
-fn setup() -> S {
+pub(crate) fn setup() -> S {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().with_mut(|l| l.timestamp = 1_000_000);
@@ -115,13 +115,13 @@ fn setup() -> S {
 }
 
 /// Mainspring flips the tag v1 -> v2 (propose, wait out the timelock, execute).
-fn flip(s: &S) {
+pub(crate) fn flip(s: &S) {
     s.spring.propose(&s.tag, &s.v2);
     s.env.ledger().with_mut(|l| l.timestamp += 11);
     s.spring.execute(&s.tag);
 }
 
-fn ctx(contract: &Address, f: &str, e: &Env) -> Context {
+pub(crate) fn ctx(contract: &Address, f: &str, e: &Env) -> Context {
     Context::Contract(ContractContext {
         contract: contract.clone(),
         fn_name: Symbol::new(e, f),
@@ -129,10 +129,10 @@ fn ctx(contract: &Address, f: &str, e: &Env) -> Context {
     })
 }
 
-type CheckResult = Result<(), Result<PinError, InvokeError>>;
+pub(crate) type CheckResult = Result<(), Result<PinError, InvokeError>>;
 
 /// Runs the account's real `__check_auth` for the given contexts, all on the Default rule (id 0).
-fn check(s: &S, contexts: &[Context]) -> CheckResult {
+pub(crate) fn check(s: &S, contexts: &[Context]) -> CheckResult {
     let e = &s.env;
     let mut signers = Map::new(e);
     signers.set(Signer::Delegated(s.owner.clone()), Bytes::new(e));
@@ -152,17 +152,17 @@ fn check(s: &S, contexts: &[Context]) -> CheckResult {
     )
 }
 
-fn expect(r: CheckResult, code: PinError) {
+pub(crate) fn expect(r: CheckResult, code: PinError) {
     assert_eq!(r, Err(Ok(code)));
 }
 
-fn sac(s: &S) -> Address {
+pub(crate) fn sac(s: &S) -> Address {
     s.env
         .register_stellar_asset_contract_v2(Address::generate(&s.env))
         .address()
 }
 
-fn escrow(s: &S, receiver: &Address) -> Address {
+pub(crate) fn escrow(s: &S, receiver: &Address) -> Address {
     s.env.register(MockEscrow, (receiver,))
 }
 
