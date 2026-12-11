@@ -254,3 +254,33 @@ export function statusOf(res, expectedBlock) {
   if (res.outcome === 'blocked-unconfirmed' || res.outcome === 'blocked-sim') return 'Falla esperada (código NO confirmado)';
   return 'Falla inesperada';
 }
+
+// ---- add_signer: attach the browser passkey to the account's owner rule (rule 0) ------------------------
+export const OWNER_RULE_ID = 0;
+const HEX = /^[0-9a-f]+$/i;
+/**
+ * Validates what the UI sends: ONLY public material. `publicKey` = 65-byte uncompressed P-256 point (hex, starts 04),
+ * `credentialId` = raw credential id (hex, 1..128 bytes). Anything else (e.g. a private key field) is rejected.
+ */
+export function parsePasskeyBody(b = {}) {
+  const extra = Object.keys(b).filter((k) => !['publicKey', 'credentialId'].includes(k));
+  if (extra.length) throw new Error(`unexpected field(s): ${extra.join(', ')} (send only publicKey and credentialId)`);
+  const strip = (v) => String(v ?? '').replace(/^0x/i, '');
+  const pk = strip(b.publicKey), cid = strip(b.credentialId);
+  if (!HEX.test(pk) || pk.length !== 130 || !pk.toLowerCase().startsWith('04')) throw new Error('publicKey must be 65 bytes of hex, uncompressed (starts with 04)');
+  if (!HEX.test(cid) || cid.length % 2 || cid.length < 2 || cid.length > 256) throw new Error('credentialId must be 1..128 bytes of hex');
+  return { pub65: Buffer.from(pk, 'hex'), credentialId: Buffer.from(cid, 'hex') };
+}
+
+/** Owner rule (id 0) gets the browser passkey as a new External signer. Signed by the software test owner already used by the deploy. */
+export async function addSigner(ctx, body) {
+  const { pub65, credentialId } = parsePasskeyBody(body);
+  const kd = keyData(pub65, credentialId);
+  const r = await invoke('account.add_signer(rule 0, browser passkey) by owner', ctx.owner,
+    call(ctx.C.account, 'add_signer', u32(OWNER_RULE_ID), signerExt(ctx.C.verifier, kd)), ownerSign(ctx));
+  if (!r.ok) return { outcome: 'error', ruleId: OWNER_RULE_ID, ...brief(r) };
+  const signerId = Number(scValToNative(r.r.returnValue));
+  (ctx.state.browserSigners ??= []).push({ signerId, ruleId: OWNER_RULE_ID, publicKey: pub65.toString('hex'), credentialId: credentialId.toString('hex'), tx: r.hash });
+  saveState(ctx);
+  return { outcome: 'signer-added', ruleId: OWNER_RULE_ID, signerId, keyData: kd.toString('hex'), ...brief(r) };
+}

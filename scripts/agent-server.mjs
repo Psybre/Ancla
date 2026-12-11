@@ -5,7 +5,7 @@
 //   node scripts/agent-server.mjs            (port 8787, or ANCLA_AGENT_PORT)
 //   ANCLA_UI_ORIGIN=https://<ui-host> to also allow that CORS origin (localhost origins are always allowed).
 import http from 'node:http';
-import { makeCtx, saveState, views, agentWithdraw, presign, replayPresigned, flipTag, rollbackTag, repin, revoke, addBypassRule, setAccountPin, EXPECT, link } from './lib/acts.mjs';
+import { makeCtx, saveState, views, agentWithdraw, presign, replayPresigned, flipTag, rollbackTag, repin, revoke, addBypassRule, setAccountPin, addSigner, EXPECT, link } from './lib/acts.mjs';
 import { diag } from './lib/diag.mjs';
 import { ensureSetup, createEscrow, fundEscrow, approveEscrow, pinReceiver, flipReceiver, releaseEscrow } from './lib/tw-actions.mjs';
 
@@ -33,6 +33,10 @@ const ACTIONS = {
   'account-pin': (b) => setAccountPin(ctx, b.to === 'A' ? 'A' : 'B'),
 };
 // Act 3 (Trustless Work, pinned receiver). Body: { escrow? (default: the last created), to?: 'A'|'B', expect? }.
+// Public material only: { publicKey: hex(65 B, 04…), credentialId: hex }. Adds an External signer to rule 0 (the owner rule).
+ACTIONS['add-signer'] = async (b) => {
+  try { return await addSigner(ctx, b); } catch (e) { return { outcome: 'rejected', error: String(e.message ?? e).slice(0, 200) }; }
+};
 ACTIONS['tw-setup'] = () => ensureSetup(ctx);
 ACTIONS['create-escrow'] = (b) => createEscrow(ctx, b);
 ACTIONS['fund-escrow'] = (b) => fundEscrow(ctx, b);
