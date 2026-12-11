@@ -1,80 +1,204 @@
-import { authDigest, authPayloadXdr, sigDataXdr } from './auth-payload';
-import { createPasskey, rpId, signPayload, type CreatedPasskey } from './passkey';
+import { fleet, formatCode, health, runAction, type ActionResult, type FleetState, type Views } from './api';
+import { copy, type Copy, type Lang } from './copy';
+import { createPasskey, rpId, type CreatedPasskey } from './passkey';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => {
   const node = document.getElementById(id);
-  if (!node) throw new Error(`falta #${id}`);
+  if (!node) throw new Error(`missing #${id}`);
   return node as T;
 };
 
+const langKey = 'ancla-lang';
+let lang: Lang = localStorage.getItem(langKey) === 'es' ? 'es' : 'en';
 let passkey: CreatedPasskey | null = null;
+let busy = false;
+let lastFleet: FleetState | undefined;
+
+function t(): Copy {
+  return copy[lang];
+}
 
 function hex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function fromHex(value: string): Uint8Array {
-  const clean = value.trim().replace(/^0x/, '');
-  if (clean.length % 2 !== 0 || /[^0-9a-f]/i.test(clean)) throw new Error('hex inválido');
-  return Uint8Array.from(clean.match(/../g)!.map((byte) => Number.parseInt(byte, 16)));
-}
-
-function setStatus(id: string, message: string, isError = false) {
-  const node = $(id);
-  node.textContent = message;
-  node.classList.toggle('error', isError);
-}
-
-$('rpid').textContent = window.isSecureContext
-  ? `rpId de esta página: ${rpId()}. Un passkey creado aquí no sirve en otro dominio.`
-  : 'Esta página no está en un contexto seguro. WebAuthn solo corre en localhost o HTTPS.';
-
-$('create').addEventListener('click', async () => {
-  setStatus('create-status', 'Esperando el diálogo del navegador…');
-  try {
-    passkey = await createPasskey();
-    $('pubkey').textContent = hex(passkey.publicKey);
-    $('cred').textContent = hex(passkey.credentialId);
-    $('created').hidden = false;
-    $('sign').toggleAttribute('disabled', false);
-    setStatus('create-status', 'Passkey listo en este navegador.');
-  } catch (error) {
-    passkey = null;
-    $('created').hidden = true;
-    $('sign').toggleAttribute('disabled', true);
-    setStatus('create-status', error instanceof Error ? error.message : 'No se pudo crear', true);
+function applyCopy() {
+  const text = t();
+  document.documentElement.lang = lang;
+  $('title').textContent = text.title;
+  $('lede').textContent = text.lede;
+  $('lang').textContent = lang === 'en' ? 'ES' : 'EN';
+  for (const node of document.querySelectorAll<HTMLElement>('[data-i]')) {
+    const key = node.dataset.i as keyof Copy;
+    node.textContent = text[key];
   }
-});
+  const screens: Array<[string, string]> = [
+    ['account', text.accountTitle],
+    ['permissions', text.permTitle],
+    ['acts', text.actsTitle],
+    ['tw', text.twTitle],
+  ];
+  for (const [id, label] of screens) {
+    const tab = document.querySelector<HTMLButtonElement>(`.tab[data-screen="${id}"]`);
+    if (tab) tab.textContent = label.replace(/^\d+\.\s*/, '');
+  }
+  $('rpid').textContent = window.isSecureContext
+    ? `${text.rp} ${rpId()}.`
+    : text.noWebAuthn;
+}
 
-$('sign').addEventListener('click', async () => {
-  if (!passkey) return;
-  setStatus('sign-status', 'Esperando la firma…');
-  $('signed').hidden = true;
+function show(screen: string) {
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-panel]')) {
+    panel.hidden = panel.dataset.panel !== screen;
+  }
+  for (const tab of document.querySelectorAll<HTMLButtonElement>('.tab')) {
+    tab.classList.toggle('on', tab.dataset.screen === screen);
+  }
+  if (screen === 'permissions') void loadState();
+}
+
+function setBusy(next: boolean) {
+  busy = next;
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action]')) button.disabled = next;
+}
+
+function row(term: string, value: string, href?: string | null) {
+  const wrap = document.createElement('div');
+  const dt = document.createElement('dt');
+  dt.textContent = term;
+  const dd = document.createElement('dd');
+  if (href) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noreferrer';
+    a.textContent = value;
+    dd.append(a);
+  } else {
+    dd.textContent = value;
+  }
+  wrap.append(dt, dd);
+  return wrap;
+}
+
+function showResult(result: ActionResult, isError = false) {
+  const text = t();
+  const panel = $('result');
+  panel.hidden = false;
+  const status = $('result-status');
+  status.classList.toggle('error', isError);
+  status.textContent = result.error ?? result.outcome ?? result.status ?? '';
+  const body = $('result-body');
+  body.replaceChildren();
+  body.append(
+    row(text.outcome, String(result.outcome ?? '—')),
+    row(text.code, formatCode(result.errorCode)),
+    row(text.fee, result.feeCharged == null ? '—' : String(result.feeCharged)),
+  );
+  if (result.hash && result.link) body.append(row(text.tx, result.hash, result.link));
+  if (result.escrow) body.append(row(text.escrow, result.escrow, result.escrowLink));
+  if (result.warning) body.append(row('warning', result.warning));
+  if (result.views) {
+    lastFleet = { ...lastFleet, views: result.views, tw: lastFleet?.tw };
+    renderViews(result.views, lastFleet);
+  }
+}
+
+function hashLine(label: string | undefined, hash: string | null | undefined): string {
+  if (!hash) return '—';
+  const short = `${hash.slice(0, 16)}…`;
+  return label ? `${label} · ${short}` : short;
+}
+
+function renderViews(views: Views | undefined, state: FleetState | undefined) {
+  const text = t();
+  const list = $('perm');
+  list.replaceChildren();
+  const status = views?.ruleStatus ?? '—';
+  list.append(
+    row(text.account, state?.account ?? '—'),
+    row(text.resolved, hashLine(views?.resolved?.label, views?.resolved?.hash)),
+    row(text.pinned, hashLine(views?.rulePinned?.label, views?.rulePinned?.hash)),
+    row(text.status, status),
+    row(text.revoked, `A ${views?.revoked?.A ? 'yes' : 'no'} · B ${views?.revoked?.B ? 'yes' : 'no'}`),
+    row(text.receiver, state?.tw?.receiver ?? '—'),
+    row(text.escrow, state?.tw?.escrow ?? '—'),
+  );
+  const badge = document.createElement('p');
+  badge.className = `badge ${status.toLowerCase()}`;
+  badge.textContent = status;
+  list.prepend(badge);
+}
+
+async function loadState() {
+  const text = t();
+  const status = $('server-status');
   try {
-    const account = $<HTMLInputElement>('account').value.trim();
-    const verifier = $<HTMLInputElement>('verifier').value.trim();
-    const signaturePayload = fromHex($<HTMLInputElement>('payload').value);
-    const contextRuleIds = $<HTMLInputElement>('rules').value.split(',').map((part) => Number(part.trim()));
-    if (!account.startsWith('C')) throw new Error('la cuenta tiene que ser una dirección C…');
-    if (!verifier.startsWith('C')) throw new Error('el verifier tiene que ser una dirección C…');
-    if (contextRuleIds.some((id) => !Number.isInteger(id) || id < 0)) {
-      throw new Error('las reglas tienen que ser números');
+    await health();
+    const state = await fleet();
+    lastFleet = state;
+    status.classList.remove('error');
+    status.textContent = `${text.serverUp} ${state.account ?? ''}`;
+    renderViews(state.views, state);
+  } catch (error) {
+    status.classList.add('error');
+    status.textContent = text.serverDown;
+    $('perm').replaceChildren(row(text.status, error instanceof Error ? error.message : text.serverDown));
+  }
+}
+
+async function onAction(button: HTMLButtonElement) {
+  if (busy) return;
+  const name = button.dataset.action;
+  if (!name) return;
+  const body = button.dataset.body ? (JSON.parse(button.dataset.body) as Record<string, unknown>) : {};
+  setBusy(true);
+  $('result').hidden = false;
+  $('result-status').classList.remove('error');
+  $('result-status').textContent = t().waiting;
+  try {
+    const result = await runAction(name, body);
+    const failed = result.outcome === 'error' || result.outcome === 'blocked-unconfirmed';
+    showResult(result, failed);
+  } catch (error) {
+    showResult({ error: error instanceof Error ? error.message : 'request failed', outcome: 'error' }, true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function boot() {
+  applyCopy();
+  show('account');
+  $('lang').addEventListener('click', () => {
+    lang = lang === 'en' ? 'es' : 'en';
+    localStorage.setItem(langKey, lang);
+    applyCopy();
+  });
+  for (const tab of document.querySelectorAll<HTMLButtonElement>('.tab')) {
+    tab.addEventListener('click', () => show(tab.dataset.screen ?? 'account'));
+  }
+  $('create').addEventListener('click', async () => {
+    $('create-status').classList.remove('error');
+    $('create-status').textContent = t().waiting;
+    try {
+      passkey = await createPasskey();
+      $('pubkey').textContent = hex(passkey.publicKey);
+      $('cred').textContent = hex(passkey.credentialId);
+      $('created').hidden = false;
+      $('create-status').textContent = t().passkeyReady;
+    } catch (error) {
+      passkey = null;
+      $('created').hidden = true;
+      $('create-status').classList.add('error');
+      $('create-status').textContent = error instanceof Error ? error.message : t().passkeyFail;
     }
-    const digest = await authDigest({ account, signaturePayload, contextRuleIds });
-    const assertion = await signPayload({ challenge32: digest, credentialId: passkey.credentialId });
-    const sigData = sigDataXdr(assertion);
-    const payload = authPayloadXdr({
-      verifier,
-      keyData: passkey.keyData,
-      sigData,
-      contextRuleIds,
-    });
-    $('digest').textContent = hex(digest);
-    $('sig').textContent = hex(assertion.signature);
-    $('auth').textContent = hex(payload);
-    $('signed').hidden = false;
-    setStatus('sign-status', 'Firma local lista. Todavía no se envió a la red.');
-  } catch (error) {
-    setStatus('sign-status', error instanceof Error ? error.message : 'No se pudo firmar', true);
+  });
+  $('refresh').addEventListener('click', () => void loadState());
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action]')) {
+    button.addEventListener('click', () => void onAction(button));
   }
-});
+  void loadState();
+}
+
+boot();

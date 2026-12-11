@@ -1,0 +1,70 @@
+export type Views = {
+  resolved?: { hash?: string | null; label?: string };
+  rulePinned?: { hash?: string | null; label?: string };
+  ruleStatus?: string;
+  accountPins?: Record<string, string>;
+  revoked?: { A?: boolean; B?: boolean };
+};
+
+export type ActionResult = {
+  action?: string;
+  outcome?: string;
+  hash?: string | null;
+  status?: string | null;
+  errorCode?: string | number | null;
+  feeCharged?: string | number | null;
+  link?: string | null;
+  warning?: string;
+  error?: string;
+  escrow?: string;
+  escrowLink?: string;
+  views?: Views;
+};
+
+export type FleetState = {
+  network?: string;
+  account?: string;
+  contracts?: Record<string, string>;
+  hashes?: Record<string, string>;
+  agentRule?: number;
+  bypassRule?: number | null;
+  tw?: { receiver?: string | null; escrow?: string | null; escrows?: string[]; rule?: number | null };
+  views?: Views;
+  error?: string;
+};
+
+const base = '/agent';
+
+async function read(path: string, init?: RequestInit): Promise<unknown> {
+  const response = await fetch(`${base}${path}`, {
+    ...init,
+    headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+  });
+  const text = await response.text();
+  let body: unknown = {};
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw new Error(text.slice(0, 240));
+    }
+  }
+  if (!response.ok) {
+    const message = typeof body === 'object' && body && 'error' in body ? String((body as { error: unknown }).error) : response.statusText;
+    throw new Error(message || `HTTP ${response.status}`);
+  }
+  return body;
+}
+
+export const health = () => read('/health') as Promise<{ ok?: boolean; network?: string }>;
+export const fleet = () => read('/state') as Promise<FleetState>;
+
+export function runAction(name: string, body: Record<string, unknown> = {}): Promise<ActionResult> {
+  return read(`/action/${name}`, { method: 'POST', body: JSON.stringify(body) }) as Promise<ActionResult>;
+}
+
+export function formatCode(errorCode: ActionResult['errorCode']): string {
+  if (errorCode == null || errorCode === '') return '—';
+  if (typeof errorCode === 'number') return `#${errorCode}`;
+  return String(errorCode);
+}

@@ -1,59 +1,87 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Ancla — passkey</title>
+    <title>Ancla · testnet</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <main>
       <header>
-        <p class="eyebrow">Ancla · testnet</p>
-        <h1>Passkey de la cuenta</h1>
-        <p class="lede">
-          Crea una llave en este navegador y firma el digest de autorización. El passkey queda en
-          este dispositivo. La dirección de la cuenta y el payload de 32 bytes los entrega el host
-          cuando haya un despliegue.
-        </p>
+        <div class="top">
+          <p class="eyebrow">Ancla · <span class="net">testnet</span></p>
+          <button type="button" id="lang" class="ghost">ES</button>
+        </div>
+        <h1 id="title">Demo</h1>
+        <p class="lede" id="lede"></p>
+        <p class="status" id="server-status"></p>
+        <nav class="tabs" aria-label="Screens">
+          <button type="button" class="tab" data-screen="account"></button>
+          <button type="button" class="tab" data-screen="permissions"></button>
+          <button type="button" class="tab" data-screen="acts"></button>
+          <button type="button" class="tab" data-screen="tw"></button>
+        </nav>
       </header>
 
-      <section class="panel" id="create-panel">
-        <h2>1. Crear</h2>
+      <section class="panel" data-panel="account">
+        <h2 data-i="accountTitle"></h2>
         <p class="note" id="rpid"></p>
-        <button type="button" id="create">Crear passkey</button>
-        <p class="status" id="create-status">Todavía no hay un passkey en esta página.</p>
+        <p class="note" data-i="accountNote"></p>
+        <button type="button" id="create" data-i="create"></button>
+        <p class="status" id="create-status"></p>
         <dl id="created" hidden>
-          <div><dt>Clave pública</dt><dd id="pubkey"></dd></div>
-          <div><dt>Credential id</dt><dd id="cred"></dd></div>
+          <div><dt data-i="pubkey"></dt><dd id="pubkey"></dd></div>
+          <div><dt data-i="cred"></dt><dd id="cred"></dd></div>
         </dl>
+        <p class="cli" data-i="accountCli"></p>
       </section>
 
-      <section class="panel">
-        <h2>2. Firmar</h2>
-        <label>
-          Cuenta (C…)
-          <input id="account" autocomplete="off" spellcheck="false" placeholder="C…" />
-        </label>
-        <label>
-          Verifier WebAuthn (C…)
-          <input id="verifier" autocomplete="off" spellcheck="false" placeholder="C…" />
-        </label>
-        <label>
-          signature_payload, 32 bytes en hex
-          <input id="payload" autocomplete="off" spellcheck="false" value="0707070707070707070707070707070707070707070707070707070707070707" />
-        </label>
-        <label>
-          Reglas de contexto, separadas por coma
-          <input id="rules" autocomplete="off" value="1" />
-        </label>
-        <button type="button" id="sign" disabled>Firmar digest</button>
-        <p class="status" id="sign-status"></p>
-        <dl id="signed" hidden>
-          <div><dt>Digest</dt><dd id="digest"></dd></div>
-          <div><dt>Firma r‖s</dt><dd id="sig"></dd></div>
-          <div><dt>AuthPayload</dt><dd id="auth"></dd></div>
-        </dl>
+      <section class="panel" data-panel="permissions" hidden>
+        <h2 data-i="permTitle"></h2>
+        <p class="note" data-i="permNote"></p>
+        <button type="button" id="refresh" class="ghost" data-i="refresh"></button>
+        <dl id="perm"></dl>
+      </section>
+
+      <section class="panel" data-panel="acts" hidden>
+        <h2 data-i="actsTitle"></h2>
+        <p class="note" data-i="actsNote"></p>
+        <div class="actions">
+          <button type="button" data-action="agent-withdraw" data-i="withdraw"></button>
+          <button type="button" data-action="presign" data-i="presign"></button>
+          <button type="button" data-action="flip-tag" data-body='{"to":"B"}' data-i="flip"></button>
+          <button type="button" data-action="replay-presigned" data-i="replay"></button>
+          <button type="button" data-action="repin" data-body='{"to":"B"}' data-i="repin"></button>
+          <button type="button" data-action="revoke" data-body='{"hash":"B"}' data-i="revoke"></button>
+          <button type="button" data-action="add-bypass-rule" data-i="bypassRule"></button>
+          <button type="button" data-action="bypass-withdraw" data-i="bypass"></button>
+          <button type="button" data-action="account-pin" data-body='{"to":"B"}' data-i="accountPin"></button>
+          <button type="button" data-action="bypass-expect-acct-revoked" data-i="acctRevoked"></button>
+        </div>
+        <p class="cli" data-i="actsCli"></p>
+      </section>
+
+      <section class="panel" data-panel="tw" hidden>
+        <h2 data-i="twTitle"></h2>
+        <p class="note" data-i="twNote"></p>
+        <div class="actions">
+          <button type="button" data-action="tw-setup" data-i="twSetup"></button>
+          <button type="button" data-action="create-escrow" data-i="createEscrow"></button>
+          <button type="button" data-action="fund-escrow" data-i="fund"></button>
+          <button type="button" data-action="approve-escrow" data-i="approve"></button>
+          <button type="button" data-action="release-escrow" data-i="release"></button>
+          <button type="button" data-action="pin-receiver" data-body='{"to":"A"}' data-i="pinA"></button>
+          <button type="button" data-action="flip-receiver" data-body='{"to":"B"}' data-i="flipRcv"></button>
+          <button type="button" data-action="repin-receiver" data-body='{"to":"B"}' data-i="repinRcv"></button>
+        </div>
+        <p class="cli" data-i="twCli"></p>
+      </section>
+
+      <section class="panel result" id="result" hidden>
+        <h2 data-i="resultTitle"></h2>
+        <p class="status" id="result-status"></p>
+        <dl id="result-body"></dl>
       </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
