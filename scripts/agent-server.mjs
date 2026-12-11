@@ -7,6 +7,7 @@
 import http from 'node:http';
 import { makeCtx, saveState, views, agentWithdraw, presign, replayPresigned, flipTag, rollbackTag, repin, revoke, addBypassRule, setAccountPin, EXPECT, link } from './lib/acts.mjs';
 import { diag } from './lib/diag.mjs';
+import { ensureSetup, createEscrow, fundEscrow, approveEscrow, pinReceiver, flipReceiver, releaseEscrow } from './lib/tw-actions.mjs';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.ANCLA_AGENT_PORT ?? 8787);
@@ -31,10 +32,34 @@ const ACTIONS = {
   'bypass-withdraw': (b) => agentWithdraw(ctx, { rid: ctx.state.bypassRule, expected: b.expect ?? undefined }),
   'account-pin': (b) => setAccountPin(ctx, b.to === 'A' ? 'A' : 'B'),
 };
+// Act 3 (Trustless Work, pinned receiver). Body: { escrow? (default: the last created), to?: 'A'|'B', expect? }.
+ACTIONS['tw-setup'] = () => ensureSetup(ctx);
+ACTIONS['create-escrow'] = (b) => createEscrow(ctx, b);
+ACTIONS['fund-escrow'] = (b) => fundEscrow(ctx, b);
+ACTIONS['approve-escrow'] = (b) => approveEscrow(ctx, b);
+ACTIONS['pin-receiver'] = (b) => pinReceiver(ctx, b);
+ACTIONS['repin-receiver'] = (b) => pinReceiver(ctx, b);
+ACTIONS['flip-receiver'] = (b) => flipReceiver(ctx, b);
+ACTIONS['release-escrow'] = (b) => releaseEscrow(ctx, b);
 // Convenience: the "blocked" variants the UI shows with their expected code.
 ACTIONS['agent-withdraw-expect-revoked'] = () => agentWithdraw(ctx, { expected: EXPECT.Revoked });
 ACTIONS['agent-withdraw-expect-changed'] = () => agentWithdraw(ctx, { expected: EXPECT.CodeChanged });
 ACTIONS['bypass-expect-acct-revoked'] = () => agentWithdraw(ctx, { rid: ctx.state.bypassRule, expected: EXPECT.AcctRevoked });
+
+/** Uniform envelope for the UI: { hash, status, errorCode, feeCharged, link } on top of the action's own fields. */
+function envelope(out) {
+  const tx = out.hash ? out : (out.execute ?? out.propose ?? {});
+  const firstSim = (x) => x?.simError?.[0] ?? x?.sim?.simError?.[0];
+  const code = out.contractCodes?.length ? out.contractCodes[0] : (firstSim(out) ?? null);
+  return {
+    ...out,
+    hash: tx.hash ?? null,
+    status: tx.status ?? (out.outcome === 'blocked-sim' ? 'SIMULATION_FAILED' : null),
+    errorCode: code,
+    feeCharged: tx.feeCharged ?? null,
+    link: tx.hash ? link(tx.hash) : null,
+  };
+}
 
 const json = (res, code, body, origin) => {
   res.writeHead(code, {
@@ -56,7 +81,7 @@ http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, network: 'testnet' }, origin);
     if (req.method === 'GET' && url.pathname === '/state') {
-      return json(res, 200, { network: 'testnet', contracts: ctx.C, hashes: ctx.H, agentRule: ctx.agentRule, bypassRule: ctx.state.bypassRule ?? null, views: await views(ctx) }, origin);
+      return json(res, 200, { network: 'testnet', account: ctx.C.account, tw: { receiver: ctx.state.tw?.receiver ?? ctx.state.tw?.rcv ?? null, escrow: ctx.state.tw?.escrow ?? null, escrows: ctx.state.tw?.escrows ?? [], rule: ctx.state.tw?.rule ?? null }, contracts: ctx.C, hashes: ctx.H, agentRule: ctx.agentRule, bypassRule: ctx.state.bypassRule ?? null, views: await views(ctx) }, origin);
     }
     const m = url.pathname.match(/^\/diag\/([0-9a-f]{64})$/);
     if (req.method === 'GET' && m) return json(res, 200, { link: link(m[1]), ...(await diag(m[1])) }, origin);
@@ -69,10 +94,10 @@ http.createServer(async (req, res) => {
       const body = raw ? JSON.parse(raw) : {};
       const out = await serial(() => fn(body));
       saveState(ctx);
-      return json(res, 200, { action: a[1], ...out, views: await views(ctx) }, origin);
+      return json(res, 200, { action: a[1], ...envelope(out), views: await views(ctx) }, origin);
     }
     return json(res, 404, { error: 'not found' }, origin);
   } catch (e) {
     return json(res, 500, { error: String(e.message ?? e).slice(0, 500) }, origin);
   }
-}).listen(PORT, HOST, () => console.log(`ancla agent server on http://${HOST}:${PORT} (loopback only)`));
+}).listen(PORT, HOST, () => console.log(`ancla agent server on http://${HOST}:${PORT} (loopback only) | account ${ctx.C.account}`));
