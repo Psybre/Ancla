@@ -1,4 +1,4 @@
-import { fleet, formatCode, health, runAction, type ActionResult, type FleetState, type Views } from './api';
+import { fleet, formatCode, health, isUnconfirmed, runAction, type ActionResult, type FleetState, type Views } from './api';
 import { copy, type Copy, type Lang } from './copy';
 import { createPasskey, rpId, type CreatedPasskey } from './passkey';
 
@@ -85,13 +85,16 @@ function showResult(result: ActionResult, isError = false) {
   const text = t();
   const panel = $('result');
   panel.hidden = false;
+  const unconfirmed = isUnconfirmed(result.outcome);
   const status = $('result-status');
-  status.classList.toggle('error', isError);
-  status.textContent = result.error ?? result.outcome ?? result.status ?? '';
+  status.classList.toggle('error', isError && !unconfirmed);
+  status.classList.toggle('pending', unconfirmed);
+  status.textContent = unconfirmed ? text.unconfirmed : (result.error ?? result.outcome ?? result.status ?? '');
   const body = $('result-body');
   body.replaceChildren();
   body.append(
-    row(text.outcome, String(result.outcome ?? '—')),
+    row(text.network, 'testnet'),
+    row(text.outcome, unconfirmed ? text.unconfirmed : String(result.outcome ?? '—')),
     row(text.code, formatCode(result.errorCode)),
     row(text.fee, result.feeCharged == null ? '—' : String(result.feeCharged)),
   );

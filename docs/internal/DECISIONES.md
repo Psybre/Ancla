@@ -20,11 +20,11 @@ Registro de D-x. Plantilla: AGENTS.md §8.3.
 - Motivo: el plan propone ese par para jurado SDF/OZ y para Stellar Chile.
 - Impacto en tareas: T-18 y T-19.
 
-## D-4 — Gobernanza del registro (2026-12-10 3:08 p. m. CR)
-- Decisión: la propuesta de PLAN §4.8.
-- Quién decidió: default de PLAN §14, aceptado al pedir que se hiciera lo previo con los defaults.
-- Motivo: no hubo otra instrucción.
-- Impacto en tareas: T-10.
+## D-4 — Gobernanza del registro (2026-12-10 6:39 p. m. CR)
+- Decisión: se acepta el diseño actual. Autorrevocación del publicador. Suspensión 1-de-N con vencimiento. Revocación permanente M-de-N. Un miembro puede volver a suspender el mismo hash cuando vence la suspensión anterior. La garantía real es la duración máxima de cada suspensión: 17 280 ledgers en la demo. No se agrega período de espera ni quórum de levantamiento. La demo corre con consejo 1-de-1 y acredita solo esa configuración. En la UI y en los textos no se dice que el registro impide una suspensión indefinida ni que el consejo está descentralizado. `docs/LIMITES.md` lo redacta Claude chat.
+- Quién decidió: Esteban, 10-dic-2026, 6:37 p. m. CR. Reemplaza el default de PLAN §14 registrado a las 3:08 p. m. CR.
+- Motivo: acepta el hallazgo de T-12. El registro solo impide extender una suspensión que sigue activa.
+- Impacto en tareas: ningún cambio de contratos. T-10 y T-12 quedan con este diseño. La UI de T-13 dice exactamente esto.
 
 ## D-5 — Stretch en mainnet (2026-12-10 3:08 p. m. CR)
 - Decisión: no. Solo se reconsidera si el corte del 14-dic está en verde, y hace falta aprobación de Esteban.
@@ -50,11 +50,11 @@ Registro de D-x. Plantilla: AGENTS.md §8.3.
 - Motivo: las demás IAs no tienen tareas que toquen secretos.
 - Impacto en tareas: T-26 genera las cuatro identidades. T-08 y los actos los ejecuta Cursor.
 
-## D-9 — Cómo se resuelve la dependencia de OpenZeppelin (2026-12-10 4:30 p. m. CR)
-- Decisión: `stellar-accounts` se toma por git del repo de OZ fijado en el commit `1f88887cacd8b4788226db406dbee32527293858` (`Cargo.toml` del workspace). Compila fuera del workspace de OZ.
-- Quién decidió: default de AGENTS §5 T-02b (Claude Code lo aplicó; Esteban no lo ha objetado). Pendiente de aprobación explícita si prefiere vendor o submódulo.
-- Motivo: `cargo search` lista `stellar-accounts 0.8.0` en crates.io, pero no verificamos que sea idéntico al commit fijado [NO VERIFICADO]; por git el commit es exacto.
-- Impacto en tareas: el CI y los builds necesitan acceso a GitHub. Alternativa si falla: vendor de `packages/accounts` desde `reference/poc/upstream-cargo-files/oz/`.
+## D-9 — Cómo se resuelve la dependencia de OpenZeppelin (2026-12-10 6:39 p. m. CR)
+- Decisión: se acepta fijar OpenZeppelin `stellar-accounts` por git, revisión `1f88887cacd8b4788226db406dbee32527293858`, en vez de crates.io. Ya está así en el `Cargo.toml` del workspace.
+- Quién decidió: Esteban, 10-dic-2026, 6:37 p. m. CR. Confirma el default que Claude Code aplicó a las 4:30 p. m. CR.
+- Motivo: el commit de git es exacto. No se comprobó que la versión 0.8.0 de crates.io sea idéntica a esa revisión [NO VERIFICADO].
+- Impacto en tareas: ningún cambio. El CI y los builds siguen necesitando acceso a GitHub.
 
 ## D-10 — Formato del signer passkey (WebAuthn), confirmado en el código de OZ @1f88887 (2026-12-10 5:10 p. m. CR)
 - Decisión (hechos, no opiniones; fuente: `smart_account/storage.rs` y `verifiers/webauthn.rs`, y probados en `contracts/ancla-account/src/test_passkey.rs`):

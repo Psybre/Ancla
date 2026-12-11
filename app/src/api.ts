@@ -68,3 +68,12 @@ export function formatCode(errorCode: ActionResult['errorCode']): string {
   if (typeof errorCode === 'number') return `#${errorCode}`;
   return String(errorCode);
 }
+
+/** A failure counts only when diag read the code on-chain. */
+export function countsAsEvidence(outcome: string | undefined): boolean {
+  return outcome === 'blocked-onchain';
+}
+
+export function isUnconfirmed(outcome: string | undefined): boolean {
+  return outcome === 'blocked-sim' || outcome === 'blocked-unconfirmed';
+}

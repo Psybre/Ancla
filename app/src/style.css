@@ -164,6 +164,7 @@ a { color: #8a3b12; }
 .status { min-height: 1.4em; }
 
 .status.error { color: #8d1d1d; }
+.status.pending { color: #7a4b00; }
 
 dl { margin: 0.8rem 0 0; }
 
