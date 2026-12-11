@@ -60,6 +60,7 @@ function show(screen: string) {
 function setBusy(next: boolean) {
   busy = next;
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action]')) button.disabled = next;
+  $<HTMLButtonElement>('add-signer').disabled = next || !passkey;
 }
 
 function row(term: string, value: string, href?: string | null) {
@@ -100,6 +101,8 @@ function showResult(result: ActionResult, isError = false) {
   );
   if (result.hash && result.link) body.append(row(text.tx, result.hash, result.link));
   if (result.escrow) body.append(row(text.escrow, result.escrow, result.escrowLink));
+  if (result.ruleId != null) body.append(row('rule', String(result.ruleId)));
+  if (result.signerId != null) body.append(row('signer', String(result.signerId)));
   if (result.warning) body.append(row('warning', result.warning));
   if (result.views) {
     lastFleet = { ...lastFleet, views: result.views, tw: lastFleet?.tw };
@@ -189,12 +192,32 @@ function boot() {
       $('pubkey').textContent = hex(passkey.publicKey);
       $('cred').textContent = hex(passkey.credentialId);
       $('created').hidden = false;
+      $<HTMLButtonElement>('add-signer').disabled = false;
       $('create-status').textContent = t().passkeyReady;
     } catch (error) {
       passkey = null;
       $('created').hidden = true;
+      $<HTMLButtonElement>('add-signer').disabled = true;
       $('create-status').classList.add('error');
       $('create-status').textContent = error instanceof Error ? error.message : t().passkeyFail;
+    }
+  });
+  $<HTMLButtonElement>('add-signer').addEventListener('click', async () => {
+    if (!passkey || busy) return;
+    setBusy(true);
+    $('result').hidden = false;
+    $('result-status').classList.remove('error');
+    $('result-status').textContent = t().waiting;
+    try {
+      const result = await runAction('add-signer', {
+        publicKey: hex(passkey.publicKey),
+        credentialId: hex(passkey.credentialId),
+      });
+      showResult(result, result.outcome !== 'signer-added');
+    } catch (error) {
+      showResult({ error: error instanceof Error ? error.message : 'request failed', outcome: 'error' }, true);
+    } finally {
+      setBusy(false);
     }
   });
   $('refresh').addEventListener('click', () => void loadState());

@@ -19,6 +19,9 @@ export type ActionResult = {
   escrow?: string;
   escrowLink?: string;
   views?: Views;
+  ruleId?: number;
+  signerId?: number;
+  keyData?: string;
 };
 
 export type FleetState = {
