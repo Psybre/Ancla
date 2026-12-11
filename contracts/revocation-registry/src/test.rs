@@ -374,3 +374,79 @@ fn everything_is_persistent_with_extended_ttl() {
         }
     });
 }
+
+// ---------- T-12 follow-up: TTL expiry / archival and local cost ----------
+
+/// LIMIT of testutils (documented, T-12 follow-up 3): the test host does NOT model archival. A persistent
+/// entry read after its TTL ran out (here 3 000 010 ledgers later, TTL was 3 000 000) is still returned, so this
+/// only proves the revocation is stored as persistent state and kept; it does NOT prove behaviour of archived
+/// entries nor of restoring them on the network. That check stays [NO VERIFICADO] (needs a real/preview RPC host).
+#[test]
+fn testutils_does_not_model_archival_permanent_revocation_still_readable() {
+    let s = setup();
+    let hash = h(&s.e, 9);
+    s.c.propose_revoke(&s.m[0], &hash);
+    s.c.approve_revoke(&s.m[1], &hash);
+    let ttl = s.e.as_contract(&s.id, || {
+        s.e.storage()
+            .persistent()
+            .get_ttl(&Key::Revoked(hash.clone()))
+    });
+    assert_eq!(ttl, EXT);
+    seq(&s, 1000 + EXT + 10);
+    assert!(s.c.is_permanently_revoked(&hash));
+    assert!(s.c.is_revoked(&hash));
+}
+
+/// Local cost (testutils native, lower bound; NOT network numbers) vs council size N and amount of stored hashes.
+#[test]
+fn measure_local_cost_by_council_size() {
+    for n in [1u32, 5, 10] {
+        let e = Env::default();
+        e.mock_all_auths();
+        e.ledger().with_mut(|l| l.sequence_number = 1000);
+        let members: std::vec::Vec<Address> = (0..n).map(|_| Address::generate(&e)).collect();
+        let id = e.register(RevocationRegistry, (Vec::from_slice(&e, &members), n, MAX));
+        let c = RevocationRegistryClient::new(&e, &id);
+        // pre-fill 50 permanently revoked hashes so lookups run against a populated registry
+        for b in 0..50u8 {
+            let hash = h(&e, b);
+            for m in members.iter() {
+                if !c.is_permanently_revoked(&hash) {
+                    if c.revoke_approvals(&hash).is_empty() {
+                        c.propose_revoke(m, &hash);
+                    } else {
+                        c.approve_revoke(m, &hash);
+                    }
+                }
+            }
+        }
+        let fresh = h(&e, 200);
+        e.cost_estimate().budget().reset_default();
+        c.propose_revoke(&members[0], &fresh);
+        let first = e.cost_estimate().budget().cpu_instruction_cost();
+        for m in members.iter().skip(1).take(members.len().saturating_sub(2)) {
+            c.approve_revoke(m, &fresh);
+        }
+        let last = if n > 1 {
+            e.cost_estimate().budget().reset_default();
+            c.approve_revoke(&members[members.len() - 1], &fresh);
+            std::format!("{}", e.cost_estimate().budget().cpu_instruction_cost())
+        } else {
+            std::string::String::from("n/a (1-of-1: propose is final)")
+        };
+        e.cost_estimate().budget().reset_default();
+        assert!(c.is_revoked(&h(&e, 7)));
+        let q_hit = e.cost_estimate().budget().cpu_instruction_cost();
+        e.cost_estimate().budget().reset_default();
+        assert!(!c.is_revoked(&h(&e, 201)));
+        let q_miss = e.cost_estimate().budget().cpu_instruction_cost();
+        e.cost_estimate().budget().reset_default();
+        assert!(!c.is_revoked_by(&members[0], &h(&e, 201)));
+        let q_by = e.cost_estimate().budget().cpu_instruction_cost();
+        std::println!(
+            "COST registry N={n} (50 hashes stored): propose={first} final_approval={last} is_revoked(hit)={q_hit} is_revoked(miss)={q_miss} is_revoked_by={q_by}"
+        );
+        assert!(q_hit > 0 && q_miss > 0);
+    }
+}

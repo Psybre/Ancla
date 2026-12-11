@@ -5,7 +5,9 @@
 //!   through `is_revoked_by(publisher, hash)` for the publisher they chose to trust.
 //! * `suspend(member, hash, until_ledger)`: ANY ONE of the N members can suspend a hash, for at
 //!   most `max_suspend_ledgers` ledgers. `is_revoked(hash)` is true while the suspension is active.
-//!   A suspension cannot be extended while active (no indefinite single-member freeze).
+//!   A suspension cannot be extended while active, but the same member CAN suspend the same hash again
+//!   once it expired (recurring suspension power; T-12 finding, pending decision by Esteban). The only
+//!   guarantee is the maximum duration of EACH suspension.
 //! * `propose_revoke` / `approve_revoke`: permanent, append-only revocation once M of N members
 //!   approved. There is no un-revoke.
 //! * `is_revoked(hash)` (the function accounts and policies already call) = permanently revoked OR

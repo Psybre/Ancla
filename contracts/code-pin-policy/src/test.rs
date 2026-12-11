@@ -375,3 +375,134 @@ fn state_changing_calls_require_the_accounts_auth() {
         .is_err());
     assert!(policy.try_uninstall(&r, &acct).is_err());
 }
+
+// ---------- T-12 follow-up: suspension boundary, failing registry, local cost ----------
+
+const U: u32 = 50; // suspension end (inclusive), set at ledger 0
+
+fn seq(s: &S, n: u32) {
+    s.env.ledger().with_mut(|l| l.sequence_number = n);
+}
+
+#[test]
+fn suspension_boundary_blocks_at_u_minus_1_and_u_and_recovers_at_u_plus_1() {
+    let s = setup();
+    let r = install(&s, &s.v1);
+    s.registry.suspend(&s.admin, &s.v1, &U);
+    for n in [U - 1, U] {
+        seq(&s, n);
+        assert_eq!(
+            enforce(&s, call_ctx(&s, &s.jar), signers(&s), &r),
+            Err(code(CodePinError::Revoked)),
+            "blocked at ledger {n}"
+        );
+    }
+    seq(&s, U + 1);
+    assert_eq!(enforce(&s, call_ctx(&s, &s.jar), signers(&s), &r), Ok(()));
+}
+
+#[test]
+fn suspension_boundary_with_trusted_publisher_configured() {
+    let s = setup();
+    let publisher = Address::generate(&s.env);
+    let r = rule(&s, 1, ContextRuleType::CallContract(s.jar.clone()));
+    let mut p = params(&s, &s.v1);
+    p.trusted_publisher = Some(publisher);
+    s.policy.install(&p, &r, &s.account);
+    s.registry.suspend(&s.admin, &s.v1, &U);
+    seq(&s, U);
+    assert_eq!(
+        enforce(&s, call_ctx(&s, &s.jar), signers(&s), &r),
+        Err(code(CodePinError::Revoked))
+    );
+    seq(&s, U + 1);
+    assert_eq!(enforce(&s, call_ctx(&s, &s.jar), signers(&s), &r), Ok(()));
+}
+
+#[test]
+fn permanent_revocation_survives_the_end_of_a_suspension() {
+    let s = setup();
+    let r = install(&s, &s.v1);
+    s.registry.suspend(&s.admin, &s.v1, &U);
+    s.registry.propose_revoke(&s.admin, &s.v1); // threshold 1 => permanent
+    for n in [U - 1, U, U + 1, U + 1000] {
+        seq(&s, n);
+        assert_eq!(
+            enforce(&s, call_ctx(&s, &s.jar), signers(&s), &r),
+            Err(code(CodePinError::Revoked)),
+            "ledger {n}"
+        );
+    }
+}
+
+#[contract]
+pub struct PanicRegistry;
+#[contractimpl]
+impl PanicRegistry {
+    pub fn is_revoked(_e: Env, _h: BytesN<32>) -> bool {
+        panic!("registry unavailable")
+    }
+    pub fn is_revoked_by(_e: Env, _p: Address, _h: BytesN<32>) -> bool {
+        panic!("registry unavailable")
+    }
+}
+
+/// A failing registry lookup (contract that traps, or an address that is not a contract) must reject
+/// the authorization and leave the stored pin untouched.
+#[test]
+fn failing_registry_lookup_rejects_without_persistent_effects() {
+    for kind in 0..3 {
+        let s = setup();
+        let bad_registry = match kind {
+            0 => s.env.register(PanicRegistry, ()),
+            _ => Address::generate(&s.env), // not a contract
+        };
+        let r = rule(&s, 1, ContextRuleType::CallContract(s.jar.clone()));
+        let mut p = params(&s, &s.v1);
+        p.registry = bad_registry;
+        if kind == 2 {
+            p.trusted_publisher = Some(Address::generate(&s.env));
+        }
+        s.policy.install(&p, &r, &s.account);
+        let before = s.policy.get_pin(&s.account, &1);
+        let res = s
+            .policy
+            .try_enforce(&call_ctx(&s, &s.jar), &signers(&s), &r, &s.account);
+        assert!(
+            res.is_err() || matches!(res, Ok(Err(_))),
+            "case {kind}: authorization must not be granted"
+        );
+        assert!(!matches!(res, Ok(Ok(()))), "case {kind}");
+        assert_eq!(
+            s.policy.get_pin(&s.account, &1),
+            before,
+            "case {kind}: pin unchanged"
+        );
+    }
+}
+
+/// Local cost (testutils native instructions: a lower bound, NOT network numbers).
+#[test]
+fn measure_local_cost_of_enforce_with_and_without_trusted_publisher() {
+    let mut row = std::vec::Vec::new();
+    for with_pub in [false, true] {
+        let s = setup();
+        let r = rule(&s, 1, ContextRuleType::CallContract(s.jar.clone()));
+        let mut p = params(&s, &s.v1);
+        if with_pub {
+            p.trusted_publisher = Some(Address::generate(&s.env));
+        }
+        s.policy.install(&p, &r, &s.account);
+        s.env.cost_estimate().budget().reset_default();
+        s.policy
+            .enforce(&call_ctx(&s, &s.jar), &signers(&s), &r, &s.account);
+        row.push(s.env.cost_estimate().budget().cpu_instruction_cost());
+    }
+    std::println!(
+        "COST policy enforce: without_publisher={} with_publisher={} delta={}",
+        row[0],
+        row[1],
+        row[1] as i64 - row[0] as i64
+    );
+    assert!(row[1] > row[0]);
+}
