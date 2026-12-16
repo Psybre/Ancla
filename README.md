@@ -1,0 +1,89 @@
+# Ancla
+
+Ancla is a Stellar smart account that stops its own authorizations when the code of the contract it is about to call is no longer the code that was pinned, or when that code hash is revoked.
+
+A Soroban authorization does not include the Wasm hash of the contract it calls. A long-lived permission, such as an agent rule, stays valid after that contract's code changes. [CAP-85](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0085.md) lets one tag point many contract instances at a Wasm hash, so one update changes the whole fleet. Ancla checks the hash resolved at authorization time. The idea of pinning an implementation is already in CAP-68. Ancla is an account-side implementation of that idea, not a new discovery. The design discussion is public: [stellar/stellar-protocol#1969](https://github.com/stellar/stellar-protocol/discussions/1969).
+
+This is a hackathon prototype on Stellar **testnet**. It is not audited and it is not on mainnet.
+
+[Español](README.es.md) · [Limits](docs/LIMITES.md) · [Demo script](docs/DEMO.md)
+
+## What it does
+
+The account is an OpenZeppelin smart account. On `__check_auth` it compares the hash resolved today with the hash pinned for that call. A separate revocation registry can reject a hash even when the pin matches. The code-pin policy does the same check for one context rule.
+
+The demo uses [Mainspring](https://github.com/theahaco/mainspring) as the operator of a small fleet (tag `tipjar`, code A then code B). Mainspring protects the operator with a timelock, a per-instance pin, and a one-step rollback. It does not keep a revocation list, and it does not stop an account that already granted a long-lived permission. Ancla is that account. In the 10 December 2026 rehearsal, the Mainspring execute that moved `tipjar` from A to B did not emit the system symbol `executable_update`. It did emit Mainspring's `upgrade_executed`. Transaction [`b804aa27…`](https://stellar.expert/explorer/testnet/tx/b804aa27b330b84f3e983f5eae6b72fd5e330dab1d620ef89d5b1a95ec41a57d).
+
+A second act uses an official [Trustless Work](https://trustlesswork.com) escrow. The account can pin the receiver's code. Trustless Work's factory already rejects a Wasm hash it has not approved. Ancla does not replace that check. It pins who gets paid when that receiver is a contract whose code can change.
+
+## Demo on testnet
+
+Fleet recorded in `deployments/testnet.json` (deployed 10 December 2026, 6:58 p.m. Costa Rica). Account `CBWKRE2WG74S3ECYYRKY3WZBRJPNNYNSOLYL36RBHQC3AI3C5OKFSI62`.
+
+The walk below is the one that finished. Act 3 ran before act 2. After act 2 revokes hash B, a later release to a receiver pinned at B does not go through. The full table is `evidence/EVIDENCIA.md`. A failed simulation that was not submitted is not evidence.
+
+| Step | Result | Transaction |
+|---|---|---|
+| Same authorization after A→B | On-chain code 3 | [`ee44cbd4…`](https://stellar.expert/explorer/testnet/tx/ee44cbd4cfca6f9e01cf682794164669a7bc648535d00786db3560450217d44b) |
+| Withdraw after B is revoked | On-chain code 4 | [`830b9a08…`](https://stellar.expert/explorer/testnet/tx/830b9a08ca07dffca8ff9aaac4b8b8f07c06aa0f2ce606f1651a6cfdc3eb8a54) |
+| Alternate rule, then account pin | The bypass works, then on-chain code 102 | [`8d4e5cdb…`](https://stellar.expert/explorer/testnet/tx/8d4e5cdb0f633f0811317f4cb609af949f8ab97c4abecf96f57b46cb89079ea5) |
+| Release with no receiver pin | On-chain code 107 | [`df49da44…`](https://stellar.expert/explorer/testnet/tx/df49da446e764e03c3bee3075d0b2b5eec04b736346050f9b8e8ea6f05bc584c) |
+| Release after the receiver code changes | On-chain code 109 | [`69a058f5…`](https://stellar.expert/explorer/testnet/tx/69a058f5463f9b80acbbef8a039aca691ce9b31e0bd04c1708d74568483b89b5) |
+| Release after re-pinning the receiver to B | Receiver gained 498,500,000 stroops. Escrow ended at 0 | [`43bbb9a2…`](https://stellar.expert/explorer/testnet/tx/43bbb9a264a91995423d2513e5a70bd979b8b84c4d4ad788f42e7364a5666378) |
+
+On 16 December 2026 these seven transactions were read back from Horizon testnet. The five blocked ones are recorded as unsuccessful. The tag flip and the final release are recorded as successful. The contract codes above come from the diagnostic events stored when the scripts ran (`evidence/EVIDENCIA.md`). They were not decoded again on the 16th.
+
+The act buttons in the UI are signed by the software test passkey on the local server. A browser passkey can be created on the page and added with `add-signer` to owner rule 0, next to that software signer. The server does not yet submit `repin` or `pin-receiver` with a browser WebAuthn signature. A passkey created on `localhost` does not work on another domain.
+
+## Run it
+
+Requirements that this repo is pinned to: Rust stable, target `wasm32v1-none`, Node.js 24, Stellar CLI identities `ancla-admin`, `ancla-guardian`, `ancla-owner`, and `ancla-agent` in the local keystore. The scripts read those identities by name. They do not print secrets.
+
+```bash
+cargo test --workspace
+cd scripts && npm install && npm test
+cd app && npm install && npm test && npm run dev
+```
+
+The UI listens on `127.0.0.1:4177`. In another terminal:
+
+```bash
+node scripts/agent-server.mjs
+```
+
+The agent server listens only on `127.0.0.1:8787`. Restart it after each act script. It reads `deployments/act-state.json` at startup.
+
+To repeat the three acts on a new fleet, remove a stale `deployments/act-state.json` first. Otherwise act 3 skips setup and reuses the previous receiver.
+
+```bash
+rm -f deployments/act-state.json
+node scripts/deploy-testnet.mjs --fresh
+node scripts/act3-trustless-work.mjs
+node scripts/act1-mainspring.mjs
+node scripts/act2-revocation.mjs
+```
+
+`cd scripts && npm test` was run on 16 December 2026: 11 tests passed. `cd app && npm test` the same day: 11 tests passed, and `npm run build` completed. `cargo test --workspace` is what CI runs (`.github/workflows/ci.yml`). It was not re-run on the 16th.
+
+## Hosted page
+
+There is no Vercel deployment yet. The production build calls `http://127.0.0.1:8787` on the machine where the browser is. Start the agent server there and set `ANCLA_UI_ORIGIN` to the page's origin, because the server rejects a foreign browser origin:
+
+```bash
+ANCLA_UI_ORIGIN=https://<your-host> node scripts/agent-server.mjs
+```
+
+No secret belongs in a `VITE_` variable. The page learns contract addresses from the local server.
+
+## Tools
+
+- OpenZeppelin `stellar-accounts`, git revision `1f88887cacd8b4788226db406dbee32527293858`, and `soroban-sdk` 28.0.0.
+- A WebAuthn verifier. The software signers used by the scripts are test keys. Signatures are low-S. A high-S signature fails local verification with `Error(Crypto, InvalidInput)`.
+- Mainspring for the fleet tag.
+- Trustless Work's official testnet factory `CD4UZWN7MRMW7B6C74F6ES4YMKTZGGN6UBRSDCA5QKNQSRZYS6EPTZEQ`. The approved escrow hash was read from factory storage: `20acea4875ad1fa39b538e922f2561b5df7685cafe871958e87693e6d259b9c3`.
+
+Which of these count as a hackathon bonus is not stated here. The official tool list was not re-checked for this file.
+
+## License
+
+MIT. See [LICENSE](LICENSE). The Mainspring example contracts under `reference/poc/contracts/mainspring/` stay under the license in their own `Cargo.toml` (Apache-2.0).

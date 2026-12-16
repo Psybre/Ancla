@@ -36,7 +36,12 @@ export type FleetState = {
   error?: string;
 };
 
-const base = '/agent';
+/** Dev uses the Vite proxy. A hosted page calls the agent server on this machine. */
+export function agentBase(dev: boolean): string {
+  return dev ? '/agent' : 'http://127.0.0.1:8787';
+}
+
+const base = agentBase(import.meta.env.DEV);
 
 async function read(path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`${base}${path}`, {

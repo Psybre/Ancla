@@ -1,0 +1,89 @@
+# Ancla
+
+Ancla es una smart account de Stellar que frena sus propias autorizaciones cuando el código del contrato que va a llamar ya no es el que estaba fijado, o cuando ese hash está revocado.
+
+Una autorización de Soroban no incluye el hash del Wasm del contrato que llama. Un permiso de larga vida, como la regla de un agente, sigue válido si ese contrato cambia de código. [CAP-85](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0085.md) permite que una etiqueta apunte muchas instancias a un hash, así que un cambio mueve toda la flota. Ancla compara el hash que resuelve en el momento de autorizar. Fijar una implementación ya está en CAP-68. Ancla es esa defensa del lado de la cuenta, no un hallazgo nuevo. La discusión pública está en [stellar/stellar-protocol#1969](https://github.com/stellar/stellar-protocol/discussions/1969).
+
+Es un prototipo de hackathon en **testnet**. No está auditado y no está en mainnet.
+
+[English](README.md) · [Límites](docs/LIMITES.md) · [Guion](docs/DEMO.md)
+
+## Qué hace
+
+La cuenta es una smart account de OpenZeppelin. En `__check_auth` compara el hash resuelto hoy con el hash fijado para esa llamada. Un registro de revocación puede rechazar un hash aunque el pin coincida. La política code-pin hace el mismo chequeo para una regla.
+
+La demo usa [Mainspring](https://github.com/theahaco/mainspring) como operador de una flota chica (etiqueta `tipjar`, código A y luego B). Mainspring protege al operador con timelock, pin por instancia y un rollback de un paso. No tiene lista de revocados y no frena a una cuenta que ya dio un permiso de larga vida. Ancla es esa cuenta. En el ensayo del 10 de diciembre de 2026, el `execute` que pasó `tipjar` de A a B no emitió el símbolo de sistema `executable_update`. Sí emitió `upgrade_executed`. Transacción [`b804aa27…`](https://stellar.expert/explorer/testnet/tx/b804aa27b330b84f3e983f5eae6b72fd5e330dab1d620ef89d5b1a95ec41a57d).
+
+El segundo acto usa un escrow oficial de [Trustless Work](https://trustlesswork.com). La cuenta puede fijar el código del receptor. La fábrica de Trustless Work ya rechaza un hash que ella no aprobó. Ancla no reemplaza ese chequeo. Fija a quién se le paga cuando el receptor es un contrato cuyo código puede cambiar.
+
+## Demo en testnet
+
+La flota está en `deployments/testnet.json` (despliegue del 10 de diciembre de 2026, 6:58 p. m., hora de Costa Rica). Cuenta `CBWKRE2WG74S3ECYYRKY3WZBRJPNNYNSOLYL36RBHQC3AI3C5OKFSI62`.
+
+Este es el recorrido que terminó. El acto 3 corrió antes del acto 2. Si el acto 2 ya revocó el hash B, un release posterior con el receptor fijado en B no pasa. La tabla completa está en `evidence/EVIDENCIA.md`. Una simulación que no se envió no es evidencia.
+
+| Paso | Resultado | Transacción |
+|---|---|---|
+| La misma autorización después de A→B | Código 3 en la cadena | [`ee44cbd4…`](https://stellar.expert/explorer/testnet/tx/ee44cbd4cfca6f9e01cf682794164669a7bc648535d00786db3560450217d44b) |
+| Retiro con B revocado | Código 4 en la cadena | [`830b9a08…`](https://stellar.expert/explorer/testnet/tx/830b9a08ca07dffca8ff9aaac4b8b8f07c06aa0f2ce606f1651a6cfdc3eb8a54) |
+| Regla alterna y luego pin de cuenta | El bypass funciona y después el código 102 queda en la cadena | [`8d4e5cdb…`](https://stellar.expert/explorer/testnet/tx/8d4e5cdb0f633f0811317f4cb609af949f8ab97c4abecf96f57b46cb89079ea5) |
+| Release sin pin del receptor | Código 107 en la cadena | [`df49da44…`](https://stellar.expert/explorer/testnet/tx/df49da446e764e03c3bee3075d0b2b5eec04b736346050f9b8e8ea6f05bc584c) |
+| Release tras cambiar el código del receptor | Código 109 en la cadena | [`69a058f5…`](https://stellar.expert/explorer/testnet/tx/69a058f5463f9b80acbbef8a039aca691ce9b31e0bd04c1708d74568483b89b5) |
+| Release tras re-fijar el receptor en B | El receptor recibió 498.500.000 stroops. El escrow quedó en 0 | [`43bbb9a2…`](https://stellar.expert/explorer/testnet/tx/43bbb9a264a91995423d2513e5a70bd979b8b84c4d4ad788f42e7364a5666378) |
+
+El 16 de diciembre de 2026 esas siete transacciones se leyeron de nuevo en Horizon de testnet. Las cinco bloqueadas figuran como no exitosas. El cambio de etiqueta y el release final figuran como exitosos. Los códigos de contrato salen de los eventos de diagnóstico guardados cuando corrieron los scripts (`evidence/EVIDENCIA.md`). El 16 no se volvieron a decodificar.
+
+Los botones de los actos los firma la passkey de software de prueba en el servidor local. En la página se puede crear un passkey y agregarlo con `add-signer` a la regla 0 del dueño, junto a ese firmante de software. El servidor todavía no envía `repin` ni `pin-receiver` con una firma WebAuthn del navegador. Un passkey creado en `localhost` no sirve en otro dominio.
+
+## Cómo correrlo
+
+Hace falta Rust stable, el target `wasm32v1-none`, Node.js 24, y en el keystore de Stellar las identidades `ancla-admin`, `ancla-guardian`, `ancla-owner` y `ancla-agent`. Los scripts las leen por nombre. No imprimen secretos.
+
+```bash
+cargo test --workspace
+cd scripts && npm install && npm test
+cd app && npm install && npm test && npm run dev
+```
+
+La UI queda en `127.0.0.1:4177`. En otra terminal:
+
+```bash
+node scripts/agent-server.mjs
+```
+
+El servidor solo escucha en `127.0.0.1:8787`. Hay que reiniciarlo después de cada script de actos. Al arrancar lee `deployments/act-state.json`.
+
+Para repetir los tres actos en una flota nueva, borra un `deployments/act-state.json` viejo. Si no, el acto 3 se salta la preparación y reutiliza el receptor anterior.
+
+```bash
+rm -f deployments/act-state.json
+node scripts/deploy-testnet.mjs --fresh
+node scripts/act3-trustless-work.mjs
+node scripts/act1-mainspring.mjs
+node scripts/act2-revocation.mjs
+```
+
+`cd scripts && npm test` se corrió el 16 de diciembre de 2026: 11 pruebas, todas pasan. `cd app && npm test` el mismo día: 11 pruebas, y `npm run build` terminó. `cargo test --workspace` es lo que corre el CI (`.github/workflows/ci.yml`). El 16 no se volvió a correr.
+
+## Página publicada
+
+Todavía no hay un deploy en Vercel. El build de producción llama a `http://127.0.0.1:8787` en la máquina del navegador. Ahí se arranca el servidor, con `ANCLA_UI_ORIGIN` igual al origen de la página. Si no, el servidor rechaza un origen ajeno:
+
+```bash
+ANCLA_UI_ORIGIN=https://<tu-host> node scripts/agent-server.mjs
+```
+
+Ningún secreto va en una variable `VITE_`. La página recibe las direcciones desde el servidor local.
+
+## Herramientas
+
+- OpenZeppelin `stellar-accounts`, revisión de git `1f88887cacd8b4788226db406dbee32527293858`, y `soroban-sdk` 28.0.0.
+- Verifier WebAuthn. Los firmantes de los scripts son llaves de prueba. Las firmas van en low-S. Una firma high-S falla en la prueba local con `Error(Crypto, InvalidInput)`.
+- Mainspring para la etiqueta de la flota.
+- Fábrica oficial de testnet de Trustless Work `CD4UZWN7MRMW7B6C74F6ES4YMKTZGGN6UBRSDCA5QKNQSRZYS6EPTZEQ`. El hash aprobado se leyó del storage de la fábrica: `20acea4875ad1fa39b538e922f2561b5df7685cafe871958e87693e6d259b9c3`.
+
+Aquí no se afirma cuáles de esas herramientas cuentan como bonus. La lista oficial no se volvió a leer para este archivo.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE). Los contratos de ejemplo de Mainspring en `reference/poc/contracts/mainspring/` siguen con la licencia de su propio `Cargo.toml` (Apache-2.0).
