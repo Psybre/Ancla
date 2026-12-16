@@ -18,7 +18,9 @@ A second act uses an official [Trustless Work](https://trustlesswork.com) escrow
 
 ## Demo on testnet
 
-Fleet recorded in `deployments/testnet.json` (deployed 10 December 2026, 6:58 p.m. Costa Rica). Account `CBWKRE2WG74S3ECYYRKY3WZBRJPNNYNSOLYL36RBHQC3AI3C5OKFSI62`.
+The buttons use the fleet in `deployments/testnet.json`. That file was deployed again on 16 December 2026, 3:22 p.m. Costa Rica. Account `CBXAGXVPOLL63IOT2RYTM4R6FZ4N2UZTHBHJAWASPSGGJ65AZ6JUJLXX`. The tag `tipjar` is code A, and neither hash is revoked. The agent rule is valid until ledger 6,407,452, about seven days from that deploy. One withdraw of 1 XLM already succeeded: [`9b7fb6f6…`](https://stellar.expert/explorer/testnet/tx/9b7fb6f64df86c050157eb77cf25d4e7b17d87a7da545ffc6e4fe1e71eccfc36).
+
+The earlier fleet could not repeat the demo: hash B was revoked there, and its agent rule was close to expiry. Its account was `CBWKRE2WG74S3ECYYRKY3WZBRJPNNYNSOLYL36RBHQC3AI3C5OKFSI62`. The table below is that rehearsal, from 10 December 2026.
 
 The walk below is the one that finished. Act 3 ran before act 2. After act 2 revokes hash B, a later release to a receiver pinned at B does not go through. The full table is `evidence/EVIDENCIA.md`. A failed simulation that was not submitted is not evidence.
 
@@ -67,11 +69,13 @@ node scripts/act2-revocation.mjs
 
 ## Hosted page
 
-The UI is at [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app). The page calls `http://127.0.0.1:8787` on the machine where the browser is. Start the agent server there with the page's origin, because the server rejects a foreign browser origin:
+The UI is at [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app). The page calls `http://127.0.0.1:8787` on the machine where the browser is. Start the agent server on that machine:
 
 ```bash
-ANCLA_UI_ORIGIN=https://ancla-mu.vercel.app node scripts/agent-server.mjs
+node scripts/agent-server.mjs
 ```
+
+That server already allows `https://ancla-mu.vercel.app`, including Chrome's private-network preflight. Set `ANCLA_UI_ORIGIN` only for a different page origin. It rejects any other site, and it listens only on loopback.
 
 No secret belongs in a `VITE_` variable. The page learns contract addresses from the local server.
 

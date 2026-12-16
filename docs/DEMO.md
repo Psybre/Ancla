@@ -1,6 +1,6 @@
 # Demo script
 
-About four minutes. Open [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app) and, on the same machine, `ANCLA_UI_ORIGIN=https://ancla-mu.vercel.app node scripts/agent-server.mjs`. The links are the 10 December 2026 rehearsal. Say testnet out loud. Do not say the registry makes a suspension impossible to repeat, and do not say the council is decentralized.
+About four minutes. Open [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app) and, on the same machine, `node scripts/agent-server.mjs`. The buttons drive the fleet in `deployments/testnet.json`. On 16 December 2026 that fleet starts at code A with nothing revoked. The links in this script are the 10 December rehearsal. Say testnet out loud. Do not say the registry makes a suspension impossible to repeat, and do not say the council is decentralized. Click withdraw once before presign. Run act 3 before revoking hash B.
 
 ## 0:00 — The problem (40 seconds)
 

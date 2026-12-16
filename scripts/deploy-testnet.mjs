@@ -72,6 +72,8 @@ if (DRY) {
 if (FRESH && fs.existsSync(DEPLOYMENTS)) {
   const bak = DEPLOYMENTS.replace(/\.json$/, `.${Date.now()}.bak.json`);
   fs.renameSync(DEPLOYMENTS, bak);
+  const stale = path.join(ROOT, 'deployments/act-state.json');
+  if (fs.existsSync(stale)) fs.rmSync(stale);
   console.log('--fresh: previous deployments saved as', path.relative(ROOT, bak), '(ignored by git? check .gitignore)');
 }
 const D = loadDeployments();

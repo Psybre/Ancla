@@ -29,10 +29,18 @@ const codeKey = (h) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode(
 
 export const link = (h) => (h ? `https://stellar.expert/explorer/testnet/tx/${h}` : null);
 
+/** Drop act-state written for another account. An unstamped file is kept and stamped. */
+export function stateForFleet(saved, account) {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return { fleetAccount: account };
+  if (saved.fleetAccount && saved.fleetAccount !== account) return { fleetAccount: account };
+  return { ...saved, fleetAccount: account };
+}
+
 export function makeCtx() {
   const D = loadDeployments();
   if (!D.completedAt || !D.agentRule) throw new Error('deployments/testnet.json is incomplete: run scripts/deploy-testnet.mjs first');
-  const state = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) : {};
+  const saved = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) : {};
+  const state = stateForFleet(saved, D.contracts.account);
   return {
     D, C: D.contracts, H: D.hashes, state,
     admin: kp(IDENTITY.admin), guardian: kp(IDENTITY.guardian), owner: kp(IDENTITY.owner), agent: kp(IDENTITY.agent),
@@ -171,6 +179,7 @@ export async function agentWithdraw(ctx, { rid = ctx.agentRule, expected, label 
 
 /** Signs a withdraw auth now (valid ~20000 ledgers) so it can be replayed after the code changes. */
 export async function presign(ctx, rid = ctx.agentRule) {
+  if (!ctx.state.lastData) throw new Error('no successful withdraw yet: run agent-withdraw first');
   const latest = (await server.getLatestLedger()).sequence;
   const r = await invoke('pre-sign pending agent auth', ctx.agent, withdrawOp(ctx), agentSign(ctx, rid), { signOnly: true, expiration: latest + 20000 });
   ctx.state.pending = r.auth.map((a) => a.toXDR('base64'));

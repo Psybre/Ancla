@@ -1,7 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { xdr } from './core.mjs';
-import { symbols } from './acts.mjs';
+import { stateForFleet, symbols } from './acts.mjs';
+
+test('stateForFleet keeps this account and drops another fleet', () => {
+  const account = 'C'.padEnd(56, 'A');
+  const other = 'C'.padEnd(56, 'B');
+  assert.deepEqual(stateForFleet(null, account), { fleetAccount: account });
+  assert.equal(stateForFleet({ pending: ['x'] }, account).pending[0], 'x');
+  assert.equal(stateForFleet({ pending: ['x'] }, account).fleetAccount, account);
+  assert.deepEqual(stateForFleet({ fleetAccount: other, pending: ['x'] }, account), { fleetAccount: account });
+});
 
 test('symbols() reads ScSymbol as { bytes } and as plain Buffer/string', () => {
   assert.deepEqual(symbols({ type: 'scvSymbol', sym: { bytes: Buffer.from('upgrade_executed') } }), ['upgrade_executed']);

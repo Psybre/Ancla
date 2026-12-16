@@ -18,7 +18,9 @@ El segundo acto usa un escrow oficial de [Trustless Work](https://trustlesswork.
 
 ## Demo en testnet
 
-La flota está en `deployments/testnet.json` (despliegue del 10 de diciembre de 2026, 6:58 p. m., hora de Costa Rica). Cuenta `CBWKRE2WG74S3ECYYRKY3WZBRJPNNYNSOLYL36RBHQC3AI3C5OKFSI62`.
+Los botones usan la flota de `deployments/testnet.json`. Ese archivo se volvió a desplegar el 16 de diciembre de 2026, 3:22 p. m., hora de Costa Rica. Cuenta `CBXAGXVPOLL63IOT2RYTM4R6FZ4N2UZTHBHJAWASPSGGJ65AZ6JUJLXX`. La etiqueta `tipjar` está en el código A y ningún hash está revocado. La regla del agente vale hasta el ledger 6.407.452, unos siete días desde ese despliegue. Un retiro de 1 XLM ya pasó: [`9b7fb6f6…`](https://stellar.expert/explorer/testnet/tx/9b7fb6f64df86c050157eb77cf25d4e7b17d87a7da545ffc6e4fe1e71eccfc36).
+
+La flota anterior no podía repetir la demo: ahí el hash B estaba revocado y su regla de agente estaba por vencer. Su cuenta era `CBWKRE2WG74S3ECYYRKY3WZBRJPNNYNSOLYL36RBHQC3AI3C5OKFSI62`. La tabla de abajo es ese ensayo, del 10 de diciembre de 2026.
 
 Este es el recorrido que terminó. El acto 3 corrió antes del acto 2. Si el acto 2 ya revocó el hash B, un release posterior con el receptor fijado en B no pasa. La tabla completa está en `evidence/EVIDENCIA.md`. Una simulación que no se envió no es evidencia.
 
@@ -67,11 +69,13 @@ node scripts/act2-revocation.mjs
 
 ## Página publicada
 
-La UI está en [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app). La página llama a `http://127.0.0.1:8787` en la máquina del navegador. Ahí se arranca el servidor, con el origen de la página. Si no, el servidor rechaza un origen ajeno:
+La UI está en [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app). La página llama a `http://127.0.0.1:8787` en la máquina del navegador. Ahí se arranca el servidor:
 
 ```bash
-ANCLA_UI_ORIGIN=https://ancla-mu.vercel.app node scripts/agent-server.mjs
+node scripts/agent-server.mjs
 ```
+
+Ese servidor ya acepta `https://ancla-mu.vercel.app`, incluido el preflight de red privada de Chrome. `ANCLA_UI_ORIGIN` hace falta solo para otro origen. Rechaza cualquier otro sitio y solo escucha en loopback.
 
 Ningún secreto va en una variable `VITE_`. La página recibe las direcciones desde el servidor local.
 
