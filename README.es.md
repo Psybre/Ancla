@@ -67,10 +67,10 @@ node scripts/act2-revocation.mjs
 
 ## Página publicada
 
-Todavía no hay un deploy en Vercel. El build de producción llama a `http://127.0.0.1:8787` en la máquina del navegador. Ahí se arranca el servidor, con `ANCLA_UI_ORIGIN` igual al origen de la página. Si no, el servidor rechaza un origen ajeno:
+La UI está en [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app). La página llama a `http://127.0.0.1:8787` en la máquina del navegador. Ahí se arranca el servidor, con el origen de la página. Si no, el servidor rechaza un origen ajeno:
 
 ```bash
-ANCLA_UI_ORIGIN=https://<tu-host> node scripts/agent-server.mjs
+ANCLA_UI_ORIGIN=https://ancla-mu.vercel.app node scripts/agent-server.mjs
 ```
 
 Ningún secreto va en una variable `VITE_`. La página recibe las direcciones desde el servidor local.

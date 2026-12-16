@@ -67,10 +67,10 @@ node scripts/act2-revocation.mjs
 
 ## Hosted page
 
-There is no Vercel deployment yet. The production build calls `http://127.0.0.1:8787` on the machine where the browser is. Start the agent server there and set `ANCLA_UI_ORIGIN` to the page's origin, because the server rejects a foreign browser origin:
+The UI is at [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app). The page calls `http://127.0.0.1:8787` on the machine where the browser is. Start the agent server there with the page's origin, because the server rejects a foreign browser origin:
 
 ```bash
-ANCLA_UI_ORIGIN=https://<your-host> node scripts/agent-server.mjs
+ANCLA_UI_ORIGIN=https://ancla-mu.vercel.app node scripts/agent-server.mjs
 ```
 
 No secret belongs in a `VITE_` variable. The page learns contract addresses from the local server.
