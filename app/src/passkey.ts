@@ -95,7 +95,7 @@ export type CreatedPasskey = {
 };
 
 export async function createPasskey(opts?: { rpId?: string; userName?: string }): Promise<CreatedPasskey> {
-  if (!window.PublicKeyCredential) throw new Error('Este navegador no tiene WebAuthn');
+  if (!window.PublicKeyCredential) throw new Error('This browser has no WebAuthn');
   const id = opts?.rpId ?? rpId();
   const userId = crypto.getRandomValues(new Uint8Array(16));
   const credential = (await navigator.credentials.create({
@@ -109,11 +109,11 @@ export async function createPasskey(opts?: { rpId?: string; userName?: string })
       timeout: 60_000,
     },
   })) as PublicKeyCredential | null;
-  if (!credential) throw new Error('No se creó el passkey');
+  if (!credential) throw new Error('The passkey was not created');
   const response = credential.response as AuthenticatorAttestationResponse;
   const spki = response.getPublicKey();
-  if (!spki) throw new Error('El navegador no devolvió la clave pública');
-  if (response.getPublicKeyAlgorithm() !== -7) throw new Error('El passkey no es ES256');
+  if (!spki) throw new Error('The browser did not return the public key');
+  if (response.getPublicKeyAlgorithm() !== -7) throw new Error('The passkey is not ES256');
   const publicKey = spkiToUncompressed(new Uint8Array(spki));
   const credentialId = new Uint8Array(credential.rawId);
   return { keyData: keyData(publicKey, credentialId), credentialId, publicKey };
@@ -131,7 +131,7 @@ export async function signPayload(args: {
   credentialId: Uint8Array;
   rpId?: string;
 }): Promise<SignedAssertion> {
-  if (args.challenge32.length !== 32) throw new Error('el challenge debe ser 32 bytes');
+  if (args.challenge32.length !== 32) throw new Error('the challenge must be 32 bytes');
   const credential = (await navigator.credentials.get({
     publicKey: {
       challenge: copyBytes(args.challenge32),
@@ -141,7 +141,7 @@ export async function signPayload(args: {
       timeout: 60_000,
     },
   })) as PublicKeyCredential | null;
-  if (!credential) throw new Error('No se firmó el challenge');
+  if (!credential) throw new Error('The challenge was not signed');
   const response = credential.response as AuthenticatorAssertionResponse;
   return {
     authenticatorData: new Uint8Array(response.authenticatorData),

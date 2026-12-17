@@ -5,7 +5,8 @@
 //   node scripts/agent-server.mjs            (port 8787, or ANCLA_AGENT_PORT)
 //   https://ancla-mu.vercel.app is allowed. ANCLA_UI_ORIGIN adds more origins (comma-separated).
 import http from 'node:http';
-import { makeCtx, saveState, views, agentWithdraw, presign, replayPresigned, flipTag, rollbackTag, repin, revoke, addBypassRule, setAccountPin, addSigner, EXPECT, link } from './lib/acts.mjs';
+import { makeCtx, saveState, views, resolvedHash, agentWithdraw, presign, replayPresigned, flipTag, rollbackTag, repin, revoke, addBypassRule, setAccountPin, addSigner, EXPECT, link } from './lib/acts.mjs';
+import { simulateRead, call, addr, bytes } from './lib/core.mjs';
 import { diag } from './lib/diag.mjs';
 import { corsHeaders, hostAllowed, originAllowed } from './lib/http-guard.mjs';
 import { ensureSetup, createEscrow, fundEscrow, approveEscrow, pinReceiver, flipReceiver, releaseEscrow } from './lib/tw-actions.mjs';
@@ -49,6 +50,35 @@ ACTIONS['agent-withdraw-expect-revoked'] = () => agentWithdraw(ctx, { expected: 
 ACTIONS['agent-withdraw-expect-changed'] = () => agentWithdraw(ctx, { expected: EXPECT.CodeChanged });
 ACTIONS['bypass-expect-acct-revoked'] = () => agentWithdraw(ctx, { rid: ctx.state.bypassRule, expected: EXPECT.AcctRevoked });
 
+/**
+ * Read-only view for act 3 (UI comparison): the account's receiver pin for the last escrow against the code the
+ * receiver resolves to today, plus whether that hash is revoked. Simulation reads only, no signature.
+ * Never throws: a failed read returns { error } so /state keeps working.
+ */
+async function receiverView() {
+  const t = ctx.state.tw ?? {};
+  const rcv = t.rcv ?? t.receiver ?? null;
+  if (!rcv) return null;
+  try {
+    const hex = (b) => Buffer.from(b).toString('hex');
+    const name = (h) => (h === ctx.H.tipA ? 'A' : h === ctx.H.tipB ? 'B' : h ? 'other' : 'none');
+    const resolved = await resolvedHash(ctx, rcv);
+    let pinned = null;
+    if (t.escrow) {
+      const pins = (await simulateRead(ctx.admin, call(ctx.C.account, 'receiver_pins'))).value;
+      const p = pins ? (pins instanceof Map ? pins.get(t.escrow) : pins[t.escrow]) : null;
+      pinned = p ? hex(p.hash ?? p) : null; // RcvPin { receiver, hash }
+    }
+    const revoked = resolved ? !!(await simulateRead(ctx.admin, call(ctx.C.registry, 'is_revoked', bytes(Buffer.from(resolved, 'hex'))))).value : false;
+    // Same order as expectedReceiverCode (#107, #109, #110).
+    const status = !resolved ? 'NONE' : !pinned ? 'NOPIN' : pinned !== resolved ? 'CHANGED' : revoked ? 'REVOKED' : 'OK';
+    return { receiver: rcv, escrow: t.escrow ?? null, resolved: { hash: resolved, label: name(resolved) }, pinned: { hash: pinned, label: name(pinned) }, revoked, status };
+  } catch (e) {
+    return { receiver: rcv, escrow: t.escrow ?? null, error: String(e.message ?? e).slice(0, 200) };
+  }
+}
+const allViews = async () => ({ ...(await views(ctx)), receiver: await receiverView() });
+
 /** Uniform envelope for the UI: { hash, status, errorCode, feeCharged, link } on top of the action's own fields. */
 function envelope(out) {
   const tx = out.hash ? out : (out.execute ?? out.propose ?? {});
@@ -85,7 +115,7 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/state') {
       let view = null;
       let viewsError = null;
-      try { view = await views(ctx); } catch (e) { viewsError = String(e.message ?? e).slice(0, 200); }
+      try { view = await allViews(); } catch (e) { viewsError = String(e.message ?? e).slice(0, 200); }
       return json(res, 200, { network: 'testnet', account: ctx.C.account, tw: { receiver: ctx.state.tw?.receiver ?? ctx.state.tw?.rcv ?? null, escrow: ctx.state.tw?.escrow ?? null, escrows: ctx.state.tw?.escrows ?? [], rule: ctx.state.tw?.rule ?? null }, contracts: ctx.C, hashes: ctx.H, agentRule: ctx.agentRule, bypassRule: ctx.state.bypassRule ?? null, views: view, ...(viewsError ? { viewsError } : {}) }, origin, privateNetwork);
     }
     const m = url.pathname.match(/^\/diag\/([0-9a-f]{64})$/);
@@ -100,7 +130,7 @@ http.createServer(async (req, res) => {
       const out = await serial(() => fn(body));
       saveState(ctx);
       let view = null;
-      try { view = await views(ctx); } catch { /* the action result still stands */ }
+      try { view = await allViews(); } catch { /* the action result still stands */ }
       return json(res, 200, { action: a[1], ...envelope(out), views: view }, origin, privateNetwork);
     }
     return json(res, 404, { error: 'not found' }, origin);

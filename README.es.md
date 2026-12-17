@@ -47,7 +47,7 @@ cd scripts && npm install && npm test
 cd app && npm install && npm test && npm run dev
 ```
 
-La UI queda en `127.0.0.1:4177`. En otra terminal:
+Abre la UI en `http://localhost:4177`. En `127.0.0.1` no se puede crear un passkey, porque WebAuthn no acepta una dirección IP como sitio. En otra terminal:
 
 ```bash
 node scripts/agent-server.mjs

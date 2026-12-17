@@ -1,9 +1,23 @@
+export type HashRef = { hash?: string | null; label?: string };
+
+/** Act 3: the account's receiver pin for the last escrow against what the receiver resolves to today. */
+export type ReceiverView = {
+  receiver?: string | null;
+  escrow?: string | null;
+  resolved?: HashRef;
+  pinned?: HashRef;
+  revoked?: boolean;
+  status?: 'OK' | 'CHANGED' | 'REVOKED' | 'NOPIN' | 'NONE';
+  error?: string;
+};
+
 export type Views = {
-  resolved?: { hash?: string | null; label?: string };
-  rulePinned?: { hash?: string | null; label?: string };
+  resolved?: HashRef;
+  rulePinned?: HashRef;
   ruleStatus?: string;
   accountPins?: Record<string, string>;
   revoked?: { A?: boolean; B?: boolean };
+  receiver?: ReceiverView | null;
 };
 
 export type ActionResult = {
@@ -19,8 +33,13 @@ export type ActionResult = {
   escrow?: string;
   escrowLink?: string;
   views?: Views;
-  ruleId?: number;
+  expected?: number;
+  contractCodes?: number[];
+  receiverDelta?: string;
+  executableUpdateEmitted?: boolean;
   signerId?: number;
+  ruleId?: number;
+  note?: string;
   keyData?: string;
 };
 

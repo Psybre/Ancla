@@ -154,7 +154,8 @@ export async function releaseEscrow(ctx, b = {}) {
   const pins = (await simulateRead(ctx.admin, call(C.account, 'receiver_pins'))).value;
   const pinned = pins ? (pins instanceof Map ? pins.get(E) : pins[E]) : null;
   const revoked = (await simulateRead(ctx.admin, call(C.registry, 'is_revoked', bytes(hx(before))))).value;
-  const expected = b.expect ?? expectedReceiverCode({ pinned: pinned ? hex(pinned) : null, resolved: before, revoked });
+  // receiver_pins maps escrow -> RcvPin { receiver, hash }: compare the hash field, not the struct.
+  const expected = b.expect ?? expectedReceiverCode({ pinned: pinned ? hex(pinned.hash ?? pinned) : null, resolved: before, revoked });
   const sim = brief(r);
   if (expected == null) return { outcome: 'blocked-sim', ...sim };
   const d = await donor(ctx);

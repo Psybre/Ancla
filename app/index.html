@@ -3,90 +3,139 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#efe7d6" />
     <title>Ancla · testnet</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a3b12' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='5' r='2'/%3E%3Cpath d='M12 7v13.5M8 10.5h8M4.5 13.5a7.5 7.5 0 0 0 15 0'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main>
-      <header>
-        <div class="top">
-          <p class="eyebrow">Ancla · <span class="net">testnet</span></p>
-          <button type="button" id="lang" class="ghost">ES</button>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" /><path d="M12 7v13.5M8 10.5h8M4.5 13.5a7.5 7.5 0 0 0 15 0" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></symbol>
+      <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M6 6l12 12" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5.5M12 16.4v.1" /></symbol>
+      <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.4v.1" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5" /><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" /></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13M17 13.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V9a1.5 1.5 0 0 1 1.5-1.5H11" /></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15.5 5.5l3 3-10 10-4 1z" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M8 12h8" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" /></symbol>
+      <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /></symbol>
+    </svg>
+
+    <a class="skip" href="#main" data-i="skip"></a>
+
+    <header class="bar">
+      <div class="bar-inner">
+        <p class="brand"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-anchor" /></svg><span>Ancla</span></p>
+        <span class="net-badge" data-i-title="testnetTitle"><span class="net-dot" aria-hidden="true"></span><span data-i="testnet"></span></span>
+        <p class="server" id="server" data-state="checking" role="status"><span class="server-dot" aria-hidden="true"></span><span id="server-text"></span></p>
+        <div class="lang" role="group" data-i-aria="langLabel">
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+          <button type="button" data-lang="es" lang="es" aria-pressed="false">ES</button>
         </div>
-        <h1 id="title">Demo</h1>
-        <p class="lede" id="lede"></p>
-        <p class="status" id="server-status"></p>
-        <nav class="tabs" aria-label="Screens">
-          <button type="button" class="tab" data-screen="account"></button>
-          <button type="button" class="tab" data-screen="permissions"></button>
-          <button type="button" class="tab" data-screen="acts"></button>
-          <button type="button" class="tab" data-screen="tw"></button>
-        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <header class="masthead">
+        <p class="eyebrow" data-i="kicker"></p>
+        <h1 data-i="title"></h1>
+        <p class="lede" data-i="lede"></p>
+        <p class="framing" data-i="framing"></p>
       </header>
 
-      <section class="panel" data-panel="account">
-        <h2 data-i="accountTitle"></h2>
-        <p class="note" id="rpid"></p>
-        <p class="note" data-i="accountNote"></p>
-        <button type="button" id="create" data-i="create"></button>
-        <button type="button" id="add-signer" data-i="addSigner" disabled></button>
-        <p class="status" id="create-status"></p>
-        <dl id="created" hidden>
-          <div><dt data-i="pubkey"></dt><dd id="pubkey"></dd></div>
-          <div><dt data-i="cred"></dt><dd id="cred"></dd></div>
-        </dl>
-        <p class="cli" data-i="accountCli"></p>
-      </section>
-
-      <section class="panel" data-panel="permissions" hidden>
-        <h2 data-i="permTitle"></h2>
-        <p class="note" data-i="permNote"></p>
-        <button type="button" id="refresh" class="ghost" data-i="refresh"></button>
-        <dl id="perm"></dl>
-      </section>
-
-      <section class="panel" data-panel="acts" hidden>
-        <h2 data-i="actsTitle"></h2>
-        <p class="note" data-i="actsNote"></p>
-        <div class="actions">
-          <button type="button" data-action="agent-withdraw" data-i="withdraw"></button>
-          <button type="button" data-action="agent-withdraw-expect-changed" data-i="expectChanged"></button>
-          <button type="button" data-action="agent-withdraw-expect-revoked" data-i="expectRevoked"></button>
-          <button type="button" data-action="presign" data-i="presign"></button>
-          <button type="button" data-action="flip-tag" data-body='{"to":"B"}' data-i="flip"></button>
-          <button type="button" data-action="replay-presigned" data-i="replay"></button>
-          <button type="button" data-action="repin" data-body='{"to":"B"}' data-i="repin"></button>
-          <button type="button" data-action="revoke" data-body='{"hash":"B"}' data-i="revoke"></button>
-          <button type="button" data-action="add-bypass-rule" data-i="bypassRule"></button>
-          <button type="button" data-action="bypass-withdraw" data-i="bypass"></button>
-          <button type="button" data-action="account-pin" data-body='{"to":"B"}' data-i="accountPin"></button>
-          <button type="button" data-action="bypass-expect-acct-revoked" data-i="acctRevoked"></button>
+      <div class="callout" id="server-alert" data-tone="error" role="alert" hidden>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert" /></svg>
+        <div>
+          <p class="callout-title" data-i="serverDown"></p>
+          <p data-i="serverDownHelp"></p>
         </div>
-        <p class="cli" data-i="actsCli"></p>
+        <button type="button" class="btn btn-quiet btn-sm" id="retry" data-i="retry"></button>
+      </div>
+
+      <div class="tabs" role="tablist" id="tablist" data-i-aria="tablist">
+        <button type="button" role="tab" id="tab-account" aria-controls="panel-account" data-tab="account" aria-selected="false">
+          <span class="tab-num" data-i="tabAccountNum"></span><span class="tab-name" data-i="tabAccountName"></span>
+        </button>
+        <button type="button" role="tab" id="tab-act1" aria-controls="panel-act1" data-tab="act1" aria-selected="false" tabindex="-1">
+          <span class="tab-num" data-i="tabAct1Num"></span><span class="tab-name" data-i="tabAct1Name"></span>
+        </button>
+        <button type="button" role="tab" id="tab-act2" aria-controls="panel-act2" data-tab="act2" aria-selected="false" tabindex="-1">
+          <span class="tab-num" data-i="tabAct2Num"></span><span class="tab-name" data-i="tabAct2Name"></span>
+        </button>
+        <button type="button" role="tab" id="tab-act3" aria-controls="panel-act3" data-tab="act3" aria-selected="false" tabindex="-1">
+          <span class="tab-num" data-i="tabAct3Num"></span><span class="tab-name" data-i="tabAct3Name"></span>
+        </button>
+      </div>
+
+      <section class="panel" role="tabpanel" id="panel-account" aria-labelledby="tab-account" data-panel="account">
+        <header class="panel-head">
+          <p class="eyebrow" data-i="tabAccountNum"></p>
+          <h2 data-i="accountTitle"></h2>
+          <p class="intro" data-i="accountIntro"></p>
+        </header>
+        <div id="account-card"></div>
+        <div id="steps-account"></div>
+        <p class="aside" data-i="accountSignNote"></p>
       </section>
 
-      <section class="panel" data-panel="tw" hidden>
-        <h2 data-i="twTitle"></h2>
-        <p class="note" data-i="twNote"></p>
-        <div class="actions">
-          <button type="button" data-action="tw-setup" data-i="twSetup"></button>
-          <button type="button" data-action="create-escrow" data-i="createEscrow"></button>
-          <button type="button" data-action="fund-escrow" data-i="fund"></button>
-          <button type="button" data-action="approve-escrow" data-i="approve"></button>
-          <button type="button" data-action="release-escrow" data-i="release"></button>
-          <button type="button" data-action="pin-receiver" data-body='{"to":"A"}' data-i="pinA"></button>
-          <button type="button" data-action="flip-receiver" data-body='{"to":"B"}' data-i="flipRcv"></button>
-          <button type="button" data-action="repin-receiver" data-body='{"to":"B"}' data-i="repinRcv"></button>
-        </div>
-        <p class="cli" data-i="twCli"></p>
+      <section class="panel" role="tabpanel" id="panel-act1" aria-labelledby="tab-act1" data-panel="act1" hidden>
+        <header class="panel-head">
+          <p class="eyebrow" data-i="tabAct1Num"></p>
+          <h2 data-i="act1Title"></h2>
+          <p class="intro" data-i="act1Intro"></p>
+        </header>
+        <div class="cmp-slot"></div>
+        <p class="order" data-i="orderNote"></p>
+        <div id="steps-act1"></div>
       </section>
 
-      <section class="panel result" id="result" hidden>
-        <h2 data-i="resultTitle"></h2>
-        <p class="status" id="result-status"></p>
-        <dl id="result-body"></dl>
+      <section class="panel" role="tabpanel" id="panel-act2" aria-labelledby="tab-act2" data-panel="act2" hidden>
+        <header class="panel-head">
+          <p class="eyebrow" data-i="tabAct2Num"></p>
+          <h2 data-i="act2Title"></h2>
+          <p class="intro" data-i="act2Intro"></p>
+        </header>
+        <div class="cmp-slot"></div>
+        <p class="order" data-i="orderNote"></p>
+        <div id="steps-act2"></div>
       </section>
+
+      <section class="panel" role="tabpanel" id="panel-act3" aria-labelledby="tab-act3" data-panel="act3" hidden>
+        <header class="panel-head">
+          <p class="eyebrow" data-i="tabAct3Num"></p>
+          <h2 data-i="act3Title"></h2>
+          <p class="intro" data-i="act3Intro"></p>
+        </header>
+        <div class="cmp-slot"></div>
+        <p class="order"><span data-i="orderNote"></span> <span data-i="act3Order"></span> <span data-i="act3Cost"></span></p>
+        <div id="steps-act3"></div>
+      </section>
+
+      <footer class="notes" id="notes">
+        <h2 data-i="notesTitle"></h2>
+        <ol class="notelist">
+          <li id="note-scope" data-i="noteScope"></li>
+          <li data-i="noteComplement"></li>
+          <li data-i="noteRegistry"></li>
+          <li data-i="noteSigning"></li>
+          <li data-i="noteEvidence"></li>
+        </ol>
+        <details class="cli">
+          <summary data-i="cliTitle"></summary>
+          <pre class="mono"><code>node scripts/agent-server.mjs
+node scripts/act3-trustless-work.mjs
+node scripts/act1-mainspring.mjs
+node scripts/act2-revocation.mjs</code></pre>
+        </details>
+        <p class="colophon"><span class="net-badge net-badge-inline"><span class="net-dot" aria-hidden="true"></span><span data-i="testnet"></span></span> <span data-i="notePrototype"></span></p>
+      </footer>
     </main>
+
+    <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
