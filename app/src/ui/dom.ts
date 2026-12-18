@@ -23,7 +23,8 @@ export function append(node: Node, children: Child[]): void {
 const SVG = 'http://www.w3.org/2000/svg';
 
 export type IconName =
-  | 'anchor' | 'check' | 'x' | 'ban' | 'alert' | 'question' | 'copy' | 'external' | 'pen' | 'minus' | 'refresh' | 'dot';
+  | 'anchor' | 'check' | 'x' | 'ban' | 'alert' | 'question' | 'copy' | 'external' | 'pen' | 'minus' | 'refresh' | 'dot'
+  | 'shield' | 'arrow' | 'play' | 'pause' | 'terminal' | 'lock' | 'layers' | 'key' | 'github' | 'bot' | 'tag';
 
 /** An icon from the sprite in index.html. Decorative: state is always also given in text. */
 export function icon(name: IconName, className = 'icon'): SVGSVGElement {

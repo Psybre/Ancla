@@ -3,10 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#efe7d6" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0c0f" />
     <title>Ancla · testnet</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a3b12' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='5' r='2'/%3E%3Cpath d='M12 7v13.5M8 10.5h8M4.5 13.5a7.5 7.5 0 0 0 15 0'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3914f' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='5' r='2'/%3E%3Cpath d='M12 7v13.5M8 10.5h8M4.5 13.5a7.5 7.5 0 0 0 15 0'/%3E%3C/svg%3E" />
+    <script>document.documentElement.classList.add('js');</script>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -23,15 +24,37 @@
       <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M8 12h8" /></symbol>
       <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" /></symbol>
       <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 2.6v5.4c0 4.4-2.9 7.6-7 9-4.1-1.4-7-4.6-7-9V6.1z" /><path d="M9.3 9.3l5.4 5.4M14.7 9.3l-5.4 5.4" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" /></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M7.5 9.5l3 2.5-3 2.5M12.5 15h4" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z" /><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5" /></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5" /><path d="M10.5 12.5l8-8M16 7l2.5 2.5M14 9l2 2" /></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1.3-4-2-5.5-2.5M14.5 21v-3.3c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.3 3 5.3 3.3 5.3 3.3a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.7c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3" /><path d="M12 4.5V8M9 13h.01M15 13h.01M9.5 16h5" /></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5h7.7l9.3 9.3-7.7 7.7z" /><circle cx="8" cy="9" r="1.3" /></symbol>
     </svg>
 
     <a class="skip" href="#main" data-i="skip"></a>
+    <div class="scroll-line" id="scroll-line" aria-hidden="true"></div>
 
-    <header class="bar">
-      <div class="bar-inner">
-        <p class="brand"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-anchor" /></svg><span>Ancla</span></p>
+    <header class="nav">
+      <div class="nav-inner">
+        <a class="brand" href="#top" aria-label="Ancla">
+          <span class="brand-mark"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-anchor" /></svg></span>
+          <span class="brand-name">Ancla</span>
+        </a>
         <span class="net-badge" data-i-title="testnetTitle"><span class="net-dot" aria-hidden="true"></span><span data-i="testnet"></span></span>
-        <p class="server" id="server" data-state="checking" role="status"><span class="server-dot" aria-hidden="true"></span><span id="server-text"></span></p>
+        <nav class="nav-links" data-i-aria="navLabel">
+          <a href="#problem" data-i="navProblem"></a>
+          <a href="#how" data-i="navHow"></a>
+          <a href="#try" data-i="navTry"></a>
+          <a href="#evidence" data-i="navEvidence"></a>
+          <a href="#console" data-i="navConsole"></a>
+          <a href="#limits" data-i="navLimits"></a>
+        </nav>
         <div class="lang" role="group" data-i-aria="langLabel">
           <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
           <button type="button" data-lang="es" lang="es" aria-pressed="false">ES</button>
@@ -40,100 +63,270 @@
     </header>
 
     <main id="main" tabindex="-1">
-      <header class="masthead">
-        <p class="eyebrow" data-i="kicker"></p>
-        <h1 data-i="title"></h1>
-        <p class="lede" data-i="lede"></p>
-        <p class="framing" data-i="framing"></p>
-      </header>
-
-      <div class="callout" id="server-alert" data-tone="error" role="alert" hidden>
-        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert" /></svg>
-        <div>
-          <p class="callout-title" data-i="serverDown"></p>
-          <p data-i="serverDownHelp"></p>
+      <!-- Hero -->
+      <section class="hero" id="top">
+        <div class="hero-bg" aria-hidden="true"></div>
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <p class="pill" data-reveal><span class="pill-dot" aria-hidden="true"></span><span data-i="heroPill"></span></p>
+            <h1 data-reveal style="--d:1"><span data-i="heroTitleA"></span> <em class="accent-word" data-i="heroTitleB"></em></h1>
+            <p class="hero-lede" data-reveal style="--d:2" data-i="heroLede"></p>
+            <div class="hero-ctas" data-reveal style="--d:3">
+              <a class="btn btn-primary btn-lg" href="#try"><span data-i="heroCtaTry"></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow" /></svg></a>
+              <a class="btn btn-ghost btn-lg" href="#evidence"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external" /></svg><span data-i="heroCtaEvidence"></span></a>
+            </div>
+            <dl class="stats" data-reveal style="--d:4">
+              <div><dt data-i="statCodes"></dt><dd><span id="stat-codes" class="stat-num">5</span></dd></div>
+              <div><dt data-i="statTxs"></dt><dd><span id="stat-txs" class="stat-num">17</span></dd></div>
+              <div><dt data-i="statActs"></dt><dd><span class="stat-num" data-count="3">3</span></dd></div>
+            </dl>
+          </div>
+          <div id="hero-visual" class="hero-visual-slot" data-reveal style="--d:2"></div>
         </div>
-        <button type="button" class="btn btn-quiet btn-sm" id="retry" data-i="retry"></button>
-      </div>
-
-      <div class="tabs" role="tablist" id="tablist" data-i-aria="tablist">
-        <button type="button" role="tab" id="tab-account" aria-controls="panel-account" data-tab="account" aria-selected="false">
-          <span class="tab-num" data-i="tabAccountNum"></span><span class="tab-name" data-i="tabAccountName"></span>
-        </button>
-        <button type="button" role="tab" id="tab-act1" aria-controls="panel-act1" data-tab="act1" aria-selected="false" tabindex="-1">
-          <span class="tab-num" data-i="tabAct1Num"></span><span class="tab-name" data-i="tabAct1Name"></span>
-        </button>
-        <button type="button" role="tab" id="tab-act2" aria-controls="panel-act2" data-tab="act2" aria-selected="false" tabindex="-1">
-          <span class="tab-num" data-i="tabAct2Num"></span><span class="tab-name" data-i="tabAct2Name"></span>
-        </button>
-        <button type="button" role="tab" id="tab-act3" aria-controls="panel-act3" data-tab="act3" aria-selected="false" tabindex="-1">
-          <span class="tab-num" data-i="tabAct3Num"></span><span class="tab-name" data-i="tabAct3Name"></span>
-        </button>
-      </div>
-
-      <section class="panel" role="tabpanel" id="panel-account" aria-labelledby="tab-account" data-panel="account">
-        <header class="panel-head">
-          <p class="eyebrow" data-i="tabAccountNum"></p>
-          <h2 data-i="accountTitle"></h2>
-          <p class="intro" data-i="accountIntro"></p>
-        </header>
-        <div id="account-card"></div>
-        <div id="steps-account"></div>
-        <p class="aside" data-i="accountSignNote"></p>
       </section>
 
-      <section class="panel" role="tabpanel" id="panel-act1" aria-labelledby="tab-act1" data-panel="act1" hidden>
-        <header class="panel-head">
-          <p class="eyebrow" data-i="tabAct1Num"></p>
-          <h2 data-i="act1Title"></h2>
-          <p class="intro" data-i="act1Intro"></p>
-        </header>
-        <div class="cmp-slot"></div>
-        <p class="order" data-i="orderNote"></p>
-        <div id="steps-act1"></div>
+      <!-- Problem -->
+      <section class="section" id="problem">
+        <div class="wrap">
+          <header class="section-head" data-reveal>
+            <p class="eyebrow" data-i="probEyebrow"></p>
+            <h2 data-i="probTitle"></h2>
+          </header>
+          <ol class="cards cards-3 problem">
+            <li class="card spot" data-reveal style="--d:0">
+              <span class="card-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-key" /></svg></span>
+              <span class="card-num" aria-hidden="true">01</span>
+              <h3 data-i="prob1Title"></h3>
+              <p data-i="prob1Body"></p>
+            </li>
+            <li class="card spot" data-reveal style="--d:1">
+              <span class="card-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-tag" /></svg></span>
+              <span class="card-num" aria-hidden="true">02</span>
+              <h3 data-i="prob2Title"></h3>
+              <p data-i="prob2Body"></p>
+            </li>
+            <li class="card spot card-warn" data-reveal style="--d:2">
+              <span class="card-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert" /></svg></span>
+              <span class="card-num" aria-hidden="true">03</span>
+              <h3 data-i="prob3Title"></h3>
+              <p data-i="prob3Body"></p>
+            </li>
+          </ol>
+          <p class="answer" data-reveal><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-anchor" /></svg><span data-i="probAnswer"></span></p>
+        </div>
       </section>
 
-      <section class="panel" role="tabpanel" id="panel-act2" aria-labelledby="tab-act2" data-panel="act2" hidden>
-        <header class="panel-head">
-          <p class="eyebrow" data-i="tabAct2Num"></p>
-          <h2 data-i="act2Title"></h2>
-          <p class="intro" data-i="act2Intro"></p>
-        </header>
-        <div class="cmp-slot"></div>
-        <p class="order" data-i="orderNote"></p>
-        <div id="steps-act2"></div>
+      <!-- How it works -->
+      <section class="section" id="how">
+        <div class="wrap">
+          <header class="section-head" data-reveal>
+            <p class="eyebrow" data-i="howEyebrow"></p>
+            <h2 data-i="howTitle"></h2>
+          </header>
+          <ol class="flow-steps">
+            <li class="flow-step spot" data-reveal style="--d:0">
+              <span class="flow-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock" /></svg></span>
+              <h3><span class="flow-num" aria-hidden="true">1</span><span data-i="how1Title"></span></h3>
+              <p data-i="how1Body"></p>
+            </li>
+            <li class="flow-step spot" data-reveal style="--d:1">
+              <span class="flow-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-layers" /></svg></span>
+              <h3><span class="flow-num" aria-hidden="true">2</span><span data-i="how2Title"></span></h3>
+              <p data-i="how2Body"></p>
+            </li>
+            <li class="flow-step spot flow-step-block" data-reveal style="--d:2">
+              <span class="flow-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-shield" /></svg></span>
+              <h3><span class="flow-num" aria-hidden="true">3</span><span data-i="how3Title"></span></h3>
+              <p data-i="how3Body"></p>
+            </li>
+          </ol>
+          <div class="legend" data-reveal>
+            <p class="legend-title" data-i="codesLegend"></p>
+            <div class="legend-chips" id="codes-legend"></div>
+          </div>
+        </div>
       </section>
 
-      <section class="panel" role="tabpanel" id="panel-act3" aria-labelledby="tab-act3" data-panel="act3" hidden>
-        <header class="panel-head">
-          <p class="eyebrow" data-i="tabAct3Num"></p>
-          <h2 data-i="act3Title"></h2>
-          <p class="intro" data-i="act3Intro"></p>
-        </header>
-        <div class="cmp-slot"></div>
-        <p class="order"><span data-i="orderNote"></span> <span data-i="act3Order"></span> <span data-i="act3Cost"></span></p>
-        <div id="steps-act3"></div>
+      <!-- Simulator -->
+      <section class="section section-alt" id="try">
+        <div class="wrap">
+          <header class="section-head" data-reveal>
+            <p class="eyebrow" data-i="simEyebrow"></p>
+            <h2 data-i="simTitle"></h2>
+            <p class="section-lede" data-i="simLede"></p>
+          </header>
+          <div id="simulator" data-reveal></div>
+        </div>
       </section>
 
-      <footer class="notes" id="notes">
-        <h2 data-i="notesTitle"></h2>
-        <ol class="notelist">
-          <li id="note-scope" data-i="noteScope"></li>
-          <li data-i="noteComplement"></li>
-          <li data-i="noteRegistry"></li>
-          <li data-i="noteSigning"></li>
-          <li data-i="noteEvidence"></li>
-        </ol>
-        <details class="cli">
-          <summary data-i="cliTitle"></summary>
-          <pre class="mono"><code>node scripts/agent-server.mjs
+      <!-- Evidence -->
+      <section class="section" id="evidence">
+        <div class="wrap">
+          <header class="section-head" data-reveal>
+            <p class="eyebrow" data-i="evEyebrow"></p>
+            <h2 data-i="evTitle"></h2>
+            <p class="section-lede" data-i="evLede"></p>
+          </header>
+          <div class="ev-grid" id="evidence-cards"></div>
+          <p class="fine" data-reveal data-i="evFleetNote"></p>
+        </div>
+      </section>
+
+      <!-- Live console -->
+      <section class="section section-alt" id="console">
+        <div class="wrap">
+          <header class="section-head section-head-row" data-reveal>
+            <div>
+              <p class="eyebrow" data-i="conEyebrow"></p>
+              <h2 data-i="conTitle"></h2>
+              <p class="section-lede" data-i="conLede"></p>
+            </div>
+            <p class="server" id="server" data-state="checking" role="status"><span class="server-dot" aria-hidden="true"></span><span id="server-text"></span></p>
+          </header>
+
+          <div class="console" data-reveal>
+            <div class="offline" id="server-alert" hidden>
+              <span class="offline-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-terminal" /></svg></span>
+              <div class="offline-text">
+                <p class="offline-title" data-i="conOffTitle"></p>
+                <p data-i="conOffBody"></p>
+                <div class="cmd"><code class="mono">node scripts/agent-server.mjs</code><span id="cmd-copy"></span></div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="retry"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-refresh" /></svg><span data-i="retry"></span></button>
+            </div>
+
+            <div class="tabs" role="tablist" id="tablist" data-i-aria="tablist">
+              <button type="button" role="tab" id="tab-account" aria-controls="panel-account" data-tab="account" aria-selected="false">
+                <span class="tab-num" data-i="tabAccountNum"></span><span class="tab-name" data-i="tabAccountName"></span><span class="tab-count" data-count-for="account"></span>
+              </button>
+              <button type="button" role="tab" id="tab-act1" aria-controls="panel-act1" data-tab="act1" aria-selected="false" tabindex="-1">
+                <span class="tab-num" data-i="tabAct1Num"></span><span class="tab-name" data-i="tabAct1Name"></span><span class="tab-count" data-count-for="act1"></span>
+              </button>
+              <button type="button" role="tab" id="tab-act2" aria-controls="panel-act2" data-tab="act2" aria-selected="false" tabindex="-1">
+                <span class="tab-num" data-i="tabAct2Num"></span><span class="tab-name" data-i="tabAct2Name"></span><span class="tab-count" data-count-for="act2"></span>
+              </button>
+              <button type="button" role="tab" id="tab-act3" aria-controls="panel-act3" data-tab="act3" aria-selected="false" tabindex="-1">
+                <span class="tab-num" data-i="tabAct3Num"></span><span class="tab-name" data-i="tabAct3Name"></span><span class="tab-count" data-count-for="act3"></span>
+              </button>
+            </div>
+
+            <section class="panel" role="tabpanel" id="panel-account" aria-labelledby="tab-account" data-panel="account">
+              <header class="panel-head">
+                <h3 data-i="accountTitle"></h3>
+                <p class="intro" data-i="accountIntro"></p>
+              </header>
+              <div id="account-card"></div>
+              <div id="steps-account"></div>
+              <p class="aside" data-i="accountSignNote"></p>
+            </section>
+
+            <section class="panel" role="tabpanel" id="panel-act1" aria-labelledby="tab-act1" data-panel="act1" hidden>
+              <header class="panel-head">
+                <h3 data-i="act1Title"></h3>
+                <p class="intro" data-i="act1Intro"></p>
+              </header>
+              <div class="act-done" data-done-for="act1" hidden></div>
+              <div class="cmp-slot"></div>
+              <p class="order" data-i="orderNote"></p>
+              <div id="steps-act1"></div>
+            </section>
+
+            <section class="panel" role="tabpanel" id="panel-act2" aria-labelledby="tab-act2" data-panel="act2" hidden>
+              <header class="panel-head">
+                <h3 data-i="act2Title"></h3>
+                <p class="intro" data-i="act2Intro"></p>
+              </header>
+              <div class="act-done" data-done-for="act2" hidden></div>
+              <div class="cmp-slot"></div>
+              <p class="order" data-i="orderNote"></p>
+              <div id="steps-act2"></div>
+            </section>
+
+            <section class="panel" role="tabpanel" id="panel-act3" aria-labelledby="tab-act3" data-panel="act3" hidden>
+              <header class="panel-head">
+                <h3 data-i="act3Title"></h3>
+                <p class="intro" data-i="act3Intro"></p>
+              </header>
+              <div class="act-done" data-done-for="act3" hidden></div>
+              <div class="cmp-slot"></div>
+              <p class="order"><span data-i="orderNote"></span> <span data-i="act3Order"></span> <span data-i="act3Cost"></span></p>
+              <div id="steps-act3"></div>
+            </section>
+
+            <details class="cli">
+              <summary data-i="cliTitle"></summary>
+              <pre class="mono"><code>node scripts/agent-server.mjs
 node scripts/act3-trustless-work.mjs
 node scripts/act1-mainspring.mjs
 node scripts/act2-revocation.mjs</code></pre>
-        </details>
-        <p class="colophon"><span class="net-badge net-badge-inline"><span class="net-dot" aria-hidden="true"></span><span data-i="testnet"></span></span> <span data-i="notePrototype"></span></p>
-      </footer>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Complementary -->
+      <section class="section" id="with">
+        <div class="wrap">
+          <header class="section-head" data-reveal>
+            <p class="eyebrow" data-i="withEyebrow"></p>
+            <h2 data-i="withTitle"></h2>
+          </header>
+          <div class="cards cards-3">
+            <article class="card spot partner" data-reveal style="--d:0">
+              <h3>OpenZeppelin</h3>
+              <p data-i="withOzBody"></p>
+            </article>
+            <article class="card spot partner" data-reveal style="--d:1">
+              <h3>Mainspring</h3>
+              <p data-i="withMsBody"></p>
+            </article>
+            <article class="card spot partner" data-reveal style="--d:2">
+              <h3>Trustless Work</h3>
+              <p data-i="withTwBody"></p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Limits -->
+      <section class="section" id="limits">
+        <div class="wrap">
+          <header class="section-head" data-reveal>
+            <p class="eyebrow" data-i="limEyebrow"></p>
+            <h2 data-i="limTitle"></h2>
+          </header>
+          <div class="limits">
+            <article class="limit" id="note-scope" data-reveal style="--d:0">
+              <h3><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-layers" /></svg><span data-i="lim1Title"></span></h3>
+              <p data-i="noteScope"></p>
+            </article>
+            <article class="limit" data-reveal style="--d:1">
+              <h3><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-shield" /></svg><span data-i="lim2Title"></span></h3>
+              <p data-i="noteRegistry"></p>
+            </article>
+            <article class="limit" data-reveal style="--d:2">
+              <h3><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-key" /></svg><span data-i="lim3Title"></span></h3>
+              <p data-i="noteSigning"></p>
+            </article>
+            <article class="limit" data-reveal style="--d:3">
+              <h3><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check" /></svg><span data-i="lim4Title"></span></h3>
+              <p data-i="noteEvidence"></p>
+            </article>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <p class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-anchor" /></svg></span><span class="brand-name">Ancla</span></p>
+          <p class="footer-tag" data-i="footTagline"></p>
+        </div>
+        <p class="footer-note"><span class="net-badge"><span class="net-dot" aria-hidden="true"></span><span data-i="testnet"></span></span> <span data-i="notePrototype"></span></p>
+        <a class="footer-link" href="https://github.com/Psybre/Ancla" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-github" /></svg><span data-i="footSource"></span></a>
+      </div>
+    </footer>
 
     <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <script type="module" src="/src/main.ts"></script>

@@ -3,14 +3,22 @@ import { ACCOUNT_STEPS, ACT1, ACT2, ACT3, type StepDef } from './acts';
 import type { CopyKey } from './copy';
 import { formatXlm } from './format';
 import { applyStatic, fmt, getLang, locale, onLang, setLang, t } from './i18n';
-import { classify, explainError, explainPasskeyError, type StepRun } from './outcome';
+import { classify, explainError, explainPasskeyError, stateLabel, type StepRun } from './outcome';
 import { createPasskey, rpId, type CreatedPasskey } from './passkey';
 import { codeChip } from './ui/chip';
 import { createCompare, type CompareKind, type CompareModel, type CompareStatus } from './ui/compare';
-import { byId, h, type Child } from './ui/dom';
+import { byId, h, icon, type Child } from './ui/dom';
 import { contractUrl, hashValue, txUrl } from './ui/hash';
 import { announce } from './ui/live';
 import { createTimeline, describeRun } from './ui/timeline';
+import { EVIDENCE_CODES, EVIDENCE_TX_COUNT } from './evidence';
+import { renderEvidence } from './ui/evidence';
+import { createHero } from './ui/hero';
+import { initCountUp, initReveal, initScrollUi, initSpotlight } from './ui/motion';
+import { createSimulator } from './ui/simulator';
+import { toast, type ToastTone } from './ui/toast';
+import { copyButton } from './ui/hash';
+import type { StepState } from './outcome';
 
 type Tab = 'account' | 'act1' | 'act2' | 'act3';
 const TABS: Tab[] = ['account', 'act1', 'act2', 'act3'];
@@ -91,9 +99,11 @@ function renderCompare() {
 const hooks = {
   run: (def: StepDef) => void runStep(def),
   getRun: (def: StepDef) => runs.get(def.id) ?? PENDING,
-  disabled: (def: StepDef) => state.busy || (def.id === 'acct-signer' && !state.passkey),
+  // Server steps wait for the local server; the browser passkey step does not need it.
+  disabled: (def: StepDef) => state.busy || (def.id === 'acct-signer' && !state.passkey) || (!!def.action && state.server === 'down'),
   details,
 };
+const STEPS: Record<Tab, StepDef[]> = { account: ACCOUNT_STEPS, act1: ACT1, act2: ACT2, act3: ACT3 };
 const timelines = [
   [ACCOUNT_STEPS, 'steps-account'],
   [ACT1, 'steps-act1'],
@@ -170,6 +180,40 @@ async function runStep(def: StepDef) {
   runs.set(def.id, run);
   render();
   announce(describeRun(def, run));
+  notify(def, run);
+}
+
+// ---- feedback ---------------------------------------------------------------------------------------
+
+const FINISHED: StepState[] = ['done', 'signed', 'expected'];
+const TOAST_TONE: Partial<Record<StepState, ToastTone>> = {
+  done: 'ok', signed: 'ok', expected: 'bad', unconfirmed: 'warn', simulated: 'warn', unexpected: 'warn', error: 'error',
+};
+const TAB_NUM: Record<Tab, CopyKey> = { account: 'tabAccountNum', act1: 'tabAct1Num', act2: 'tabAct2Num', act3: 'tabAct3Num' };
+
+function notify(def: StepDef, run: StepRun) {
+  const tone = TOAST_TONE[run.state];
+  if (!tone) return;
+  const chip = run.state === 'expected' || run.state === 'unexpected' ? codeChip(run.result?.errorCode) : null;
+  toast(tone, t(stateLabel(run)), chip ?? t(def.title));
+}
+
+function renderProgress() {
+  for (const tab of TABS) {
+    const defs = STEPS[tab];
+    const done = defs.filter((def) => FINISHED.includes((runs.get(def.id) ?? PENDING).state)).length;
+    const complete = done === defs.length;
+    const count = document.querySelector<HTMLElement>(`[data-count-for="${tab}"]`);
+    if (count) {
+      count.textContent = fmt('conProgress', { done, total: defs.length });
+      count.toggleAttribute('data-complete', complete);
+    }
+    const banner = document.querySelector<HTMLElement>(`[data-done-for="${tab}"]`);
+    if (banner) {
+      banner.replaceChildren(icon('check'), h('span', {}, fmt('actDone', { act: t(TAB_NUM[tab]) })));
+      banner.hidden = !complete;
+    }
+  }
 }
 
 // ---- account card -----------------------------------------------------------------------------------
@@ -221,7 +265,6 @@ function select(tab: Tab, focus = false) {
       panel.querySelector('.cmp-slot')?.append(compare.el);
     }
   }
-  history.replaceState(null, '', `#${tab}`);
   renderCompare();
 }
 
@@ -267,6 +310,15 @@ async function loadState() {
   }
 }
 
+const hero = createHero();
+byId('hero-visual').append(hero.el);
+const simulator = createSimulator();
+byId('simulator').append(simulator.el);
+
+function renderLegend() {
+  byId('codes-legend').replaceChildren(...[3, 4, 102, 107, 109, 110].map((code) => codeChip(code) as HTMLElement));
+}
+
 function render() {
   applyStatic();
   renderLang();
@@ -274,6 +326,16 @@ function render() {
   renderAccount();
   renderCompare();
   for (const timeline of timelines) timeline.update();
+  renderProgress();
+}
+
+/** Language change: also the landing parts, which are built once. */
+function renderAll() {
+  render();
+  hero.render();
+  simulator.render();
+  renderEvidence(byId('evidence-cards'));
+  renderLegend();
 }
 
 function boot() {
@@ -286,10 +348,19 @@ function boot() {
     renderServer();
     void loadState();
   });
-  onLang(render);
+  onLang(renderAll);
+  byId('cmd-copy').replaceWith(copyButton('node scripts/agent-server.mjs'));
+  byId('stat-codes').dataset.count = String(EVIDENCE_CODES.length);
+  byId('stat-txs').dataset.count = String(EVIDENCE_TX_COUNT);
   const fromHash = location.hash.slice(1) as Tab;
-  select(TABS.includes(fromHash) ? fromHash : 'account');
-  render();
+  const deepLink = TABS.includes(fromHash);
+  select(deepLink ? fromHash : 'account');
+  renderAll();
+  if (deepLink) byId('console').scrollIntoView();
+  initReveal();
+  initCountUp();
+  initSpotlight();
+  initScrollUi();
   void loadState();
 }
 
