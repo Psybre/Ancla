@@ -111,14 +111,11 @@ main:focus { outline: none; }
 }
 .nav[data-scrolled] { border-bottom-color: var(--line); background: rgba(10, 12, 15, 0.9); }
 .nav-inner { display: flex; align-items: center; gap: 1rem; width: min(100% - 2.5rem, var(--wrap)); height: 4rem; margin-inline: auto; }
-.brand { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--text); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; color: var(--text); text-decoration: none; }
 .brand:hover { color: var(--text); }
-.brand-mark {
-  display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 9px;
-  background: linear-gradient(160deg, #2a1c12, #181009); border: 1px solid var(--accent-line); color: var(--accent);
-}
-.brand-mark .icon { width: 1.1rem; height: 1.1rem; stroke-width: 2; }
-.brand-name { font: 650 1.125rem / 1 var(--display); letter-spacing: -0.02em; }
+.brand-logo { display: block; height: 2.15rem; width: auto; }
+.brand-logo-mark { display: none; width: 2rem; height: 2rem; }
+.footer .brand-logo { height: 2.6rem; }
 
 .net-badge {
   display: inline-flex; align-items: center; gap: 0.4rem;
@@ -791,7 +788,8 @@ main:focus { outline: none; }
 }
 @media (max-width: 30rem) {
   .wrap, .nav-inner { width: calc(100% - 1.5rem); }
-  .brand-name { display: none; }
+  .nav .brand-logo { display: none; }
+  .nav .brand-logo-mark { display: block; }
   .stats { gap: 0.8rem; }
   .stat-num { font-size: 1.8rem; }
   .stats dt { font-size: var(--fs-xs); }
