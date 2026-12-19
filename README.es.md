@@ -6,7 +6,22 @@ Una autorización de Soroban no incluye el hash del Wasm del contrato que llama.
 
 Es un prototipo de hackathon en **testnet**. No está auditado y no está en mainnet.
 
-[English](README.md) · [Límites](docs/LIMITES.md) · [Guion](docs/DEMO.md)
+[English](README.md) · [Demo](https://ancla-mu.vercel.app) · [Límites](docs/LIMITES.md) · [Guion](docs/DEMO.md)
+
+![Demo de Ancla en testnet de Stellar: la firma no ve el código y la cuenta compara el hash fijado](docs/images/demo-hero.jpg)
+
+## Por qué este proyecto
+
+El valor es un chequeo que la cuenta hace por sí misma, en el momento de autorizar.
+
+- El hueco es concreto. La firma no lleva el hash del código, así que un permiso puede sobrevivir al código para el que se dio.
+- El chequeo se aplica en la cadena, dentro de `__check_auth`, antes de que la llamada siga.
+- El dueño elige el código. Un cambio posterior no hereda el permiso viejo. El dueño revisa el hash nuevo y lo fija.
+- La revocación es aparte del pin. Un hash puede coincidir con el pin y aun así ser rechazado por el registro.
+- La demo usa transacciones reales de testnet de Stellar. Las llamadas bloqueadas tienen códigos de error leídos de los eventos de diagnóstico: 3, 4, 102, 107 y 109.
+- Ancla queda al lado de herramientas que ya existen. Mainspring protege al operador de la flota. La fábrica de Trustless Work ya rechaza un Wasm que ella no aprobó. Ancla protege a la cuenta que ya dio el permiso, y fija el receptor cuando el código de ese receptor puede cambiar.
+
+La página pública es la demo: [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app). El simulador y la evidencia corren en el navegador. La consola en vivo firma transacciones reales de testnet mediante un servidor local, porque las llaves de prueba se quedan en la máquina que corre la demo.
 
 ## Qué hace
 
@@ -16,7 +31,22 @@ La demo usa [Mainspring](https://github.com/theahaco/mainspring) como operador d
 
 El segundo acto usa un escrow oficial de [Trustless Work](https://trustlesswork.com). La cuenta puede fijar el código del receptor. La fábrica de Trustless Work ya rechaza un hash que ella no aprobó. Ancla no reemplaza ese chequeo. Fija a quién se le paga cuando el receptor es un contrato cuyo código puede cambiar.
 
+Si el código cambió, la llamada falla con el código 3. Si el hash está revocado, falla con el 4. Una regla sin política puede saltarse ese chequeo. Ese hueco es real. El pin de cuenta lo cierra con el código 102. Un release sin pin del receptor falla con el 107. Si el código del receptor cambió, falla con el 109.
+
+## Cómo usa Stellar
+
+- Contratos Soroban, incluido el `__check_auth` de la cuenta.
+- Una smart account de OpenZeppelin para Stellar, con reglas de contexto y políticas.
+- Firmantes passkey, verificados con WebAuthn.
+- El hash del Wasm resuelto al autorizar, que es el código que la llamada correría.
+- Un registro de revocación on-chain, guardado por los contratos.
+- Etiquetas de flota de Mainspring, el caso de CAP-85 que usa la demo.
+- La fábrica y el escrow oficiales de Trustless Work en testnet.
+- Transacciones de testnet, leídas de nuevo con el código de error del contrato en los eventos de diagnóstico.
+
 ## Demo en testnet
+
+![Los tres actos del ensayo en testnet de Stellar, con resultados que pasan y resultados bloqueados](docs/images/demo-evidence.jpg)
 
 Los botones usan la flota de `deployments/testnet.json`. Ese archivo se volvió a desplegar el 16 de diciembre de 2026, 3:22 p. m., hora de Costa Rica. Cuenta `CBXAGXVPOLL63IOT2RYTM4R6FZ4N2UZTHBHJAWASPSGGJ65AZ6JUJLXX`. La etiqueta `tipjar` está en el código A y ningún hash está revocado. La regla del agente vale hasta el ledger 6.407.452, unos siete días desde ese despliegue. Un retiro de 1 XLM ya pasó: [`9b7fb6f6…`](https://stellar.expert/explorer/testnet/tx/9b7fb6f64df86c050157eb77cf25d4e7b17d87a7da545ffc6e4fe1e71eccfc36).
 
@@ -78,6 +108,26 @@ node scripts/agent-server.mjs
 Ese servidor ya acepta `https://ancla-mu.vercel.app`, incluido el preflight de red privada de Chrome. `ANCLA_UI_ORIGIN` hace falta solo para otro origen. Rechaza cualquier otro sitio y solo escucha en loopback.
 
 Ningún secreto va en una variable `VITE_`. La página recibe las direcciones desde el servidor local.
+
+## Límites
+
+Ancla compara el hash del Wasm del destino directo de cada autorización. Esa es toda la garantía.
+
+- Las llamadas `require_auth` anidadas no están cubiertas.
+- El hash no cubre los contratos que llama ese destino, ni el estado guardado de ese destino.
+- Esta demo usa un consejo 1 de 1. Un miembro puede volver a suspender el mismo hash cuando vence la suspensión anterior. El tope es la duración de cada suspensión: 17.280 ledgers en esta demo.
+- El passkey del navegador todavía no firma `repin` ni `pin-receiver`.
+- No es una auditoría y no está en mainnet.
+
+La lista completa está en [docs/LIMITES.md](docs/LIMITES.md).
+
+## Siguientes pasos
+
+- Cubrir la autorización anidada, si la cuenta puede ver esas llamadas.
+- Dejar que el passkey del navegador firme `repin` y `pin-receiver`.
+- Medir el crecimiento del mapa de pins y el archivado en una red real.
+- Correr el registro con más de un miembro del consejo, y seguir diciendo solo lo que esa configuración prueba.
+- Pedir una auditoría independiente antes de cualquier uso en mainnet.
 
 ## Herramientas
 
