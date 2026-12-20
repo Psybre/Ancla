@@ -14,6 +14,10 @@ Es un prototipo de hackathon en **testnet**. No está auditado y no está en mai
 
 El valor es un chequeo que la cuenta hace por sí misma, en el momento de autorizar.
 
+Una wallet, un agente o un escrow puede guardar un permiso mucho tiempo. En Stellar, ese permiso nombra la dirección del contrato. No nombra el código detrás de esa dirección. Si el código cambia, la firma vieja todavía puede verificar. La cuenta llama entonces a un contrato que ya no es el que el dueño revisó.
+
+Ancla cierra ese hueco del lado de la cuenta:
+
 - El hueco es concreto. La firma no lleva el hash del código, así que un permiso puede sobrevivir al código para el que se dio.
 - El chequeo se aplica en la cadena, dentro de `__check_auth`, antes de que la llamada siga.
 - El dueño elige el código. Un cambio posterior no hereda el permiso viejo. El dueño revisa el hash nuevo y lo fija.
@@ -23,15 +27,73 @@ El valor es un chequeo que la cuenta hace por sí misma, en el momento de autori
 
 La página pública es la demo: [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app). El simulador y la evidencia corren en el navegador. La consola en vivo firma transacciones reales de testnet mediante un servidor local, porque las llaves de prueba se quedan en la máquina que corre la demo.
 
+## El problema, en un solo camino
+
+1. El dueño fija el código que un contrato corre hoy, y le da a un agente una regla que puede llamar a ese contrato.
+2. El agente retira. El código todavía coincide con el pin, así que la llamada pasa.
+3. El operador de la flota mueve la etiqueta a un código nuevo. La dirección no cambia.
+4. El agente envía otra vez el mismo tipo de autorización. La firma todavía verifica, porque nunca llevó el hash del código.
+5. Ancla resuelve el código que corre ahora, ve que no es el hash fijado y detiene la llamada.
+6. El dueño revisa el código nuevo. Solo después de fijarlo puede el agente volver a llamar a ese contrato.
+
+Ese es el producto. El resto de la demo muestra el mismo chequeo después de una revocación, con una regla que se salta la política, y antes de que un escrow le pague a un receptor.
+
 ## Qué hace
 
 La cuenta es una smart account de OpenZeppelin. En `__check_auth` compara el hash resuelto hoy con el hash fijado para esa llamada. Un registro de revocación puede rechazar un hash aunque el pin coincida. La política code-pin hace el mismo chequeo para una regla.
 
-La demo usa [Mainspring](https://github.com/theahaco/mainspring) como operador de una flota chica (etiqueta `tipjar`, código A y luego B). Mainspring protege al operador con timelock, pin por instancia y un rollback de un paso. No tiene lista de revocados y no frena a una cuenta que ya dio un permiso de larga vida. Ancla es esa cuenta. En el ensayo del 10 de diciembre de 2026, el `execute` que pasó `tipjar` de A a B no emitió el símbolo de sistema `executable_update`. Sí emitió `upgrade_executed`. Transacción [`b804aa27…`](https://stellar.expert/explorer/testnet/tx/b804aa27b330b84f3e983f5eae6b72fd5e330dab1d620ef89d5b1a95ec41a57d).
+La cuenta hace tres chequeos relacionados:
 
-El segundo acto usa un escrow oficial de [Trustless Work](https://trustlesswork.com). La cuenta puede fijar el código del receptor. La fábrica de Trustless Work ya rechaza un hash que ella no aprobó. Ancla no reemplaza ese chequeo. Fija a quién se le paga cuando el receptor es un contrato cuyo código puede cambiar.
+- **Política de la regla.** La política code-pin se instala en una regla de contexto. Si el código del destino cambió, la política falla con el código 3. Si el hash está revocado, falla con el 4.
+- **Pin de cuenta.** `set_account_pin` guarda un hash para un destino en la propia cuenta. Este chequeo corre para todas las reglas. Si el código cambió, la cuenta falla con el código 101. Si el hash está revocado, falla con el 102. El ensayo usó el código 102 para cerrar una regla que no tenía política.
+- **Pin del receptor.** Antes de liberar un escrow, la cuenta revisa que el receptor siga corriendo el código fijado. Sin pin, falla con el código 107. Si el hash del receptor cambió, falla con el 109. Si ese hash está revocado, falla con el 110.
 
-Si el código cambió, la llamada falla con el código 3. Si el hash está revocado, falla con el 4. Una regla sin política puede saltarse ese chequeo. Ese hueco es real. El pin de cuenta lo cierra con el código 102. Un release sin pin del receptor falla con el 107. Si el código del receptor cambió, falla con el 109.
+Una regla sin política puede saltarse el chequeo de la regla. Ese hueco es real. El pin de cuenta es lo que lo cierra.
+
+En esta demo, el camino del dueño es el que cambia un pin. El agente puede usar un permiso. El agente no puede aceptar código nuevo en silencio.
+
+## Cómo se revisa una llamada
+
+Cuando la cuenta autoriza una llamada a un contrato, lee el ejecutable del destino directo. En un contrato Wasm, ese ejecutable es el hash que corre en ese momento.
+
+La política code-pin hace dos preguntas:
+
+1. ¿Este hash es el hash guardado para esta regla y este destino?
+2. ¿El registro de revocación dice que este hash está revocado?
+
+El pin de cuenta hace las mismas dos preguntas para cualquier destino que el dueño fijó en la cuenta. El pin del receptor las hace sobre el receptor de un escrow, y solo cuando la llamada autorizada es un release.
+
+Si alguno de esos chequeos falla, `__check_auth` falla y la transacción no pasa. El fallo es un error de contrato en el ledger. No es un aviso en la página.
+
+Un pin es una decisión del dueño después de mirar un hash. Ancla no decide que el código nuevo sea seguro. Se niega a tratar el código nuevo como el código que ya estaba aprobado.
+
+## Lo que no reemplaza
+
+Mainspring protege al operador de una flota: timelock, pin por instancia y un rollback de un paso. No tiene lista de revocados y no frena a una cuenta que ya dio un permiso de larga vida.
+
+La fábrica de Trustless Work ya rechaza un hash de Wasm que ella no aprobó. Ancla no reemplaza ese chequeo, y no dice que la fábrica acepte escrows falsos.
+
+Ancla es el chequeo de la cuenta que llama. Sirve cuando la dirección se queda igual y el código detrás de esa dirección puede cambiar.
+
+## Los tres actos
+
+La demo son tres actos en testnet de Stellar. El acto 3 corre antes del acto 2. Si el hash B ya está revocado, un release posterior a un receptor fijado en B no pasa.
+
+### Acto 1. Upgrade silencioso
+
+El agente retira mientras `jar1` corre el código A. Mainspring mueve la etiqueta de la flota de A a B. La misma autorización firmada se envía otra vez y falla con el código 3. Un retiro nuevo por la misma regla también falla. El dueño revisa B, fija B, y el agente retira de nuevo.
+
+En el ensayo del 10 de diciembre de 2026, el `execute` de Mainspring que pasó `tipjar` de A a B no emitió el símbolo de sistema `executable_update`. Sí emitió `upgrade_executed`. Transacción [`b804aa27…`](https://stellar.expert/explorer/testnet/tx/b804aa27b330b84f3e983f5eae6b72fd5e330dab1d620ef89d5b1a95ec41a57d).
+
+### Acto 2. Revocación, y la regla que se salta la política
+
+El registro revoca el hash B. La regla del agente bloquea el retiro con el código 4. El dueño agrega entonces una regla sin política. Ese retiro pasa. El hueco es real: la regla alterna no corre la política. El dueño fija el pin de cuenta, y la misma regla alterna falla con el código 102.
+
+### Acto 3. Escrow de Trustless Work
+
+El escrow se crea con la fábrica oficial de Trustless Work. La cuenta Ancla aprueba y libera. El receptor es un contrato de Mainspring, así que su código puede cambiar.
+
+Un release sin pin del receptor falla con el código 107. El dueño fija el receptor en el código A. Mainspring mueve el receptor de A a B. El release falla con el código 109. El dueño fija B, y el release paga. En el ensayo, el receptor recibió 498.500.000 stroops y el escrow quedó en 0.
 
 ## Cómo usa Stellar
 
@@ -44,7 +106,30 @@ Si el código cambió, la llamada falla con el código 3. Si el hash está revoc
 - La fábrica y el escrow oficiales de Trustless Work en testnet.
 - Transacciones de testnet, leídas de nuevo con el código de error del contrato en los eventos de diagnóstico.
 
+## Arquitectura
+
+El repo tiene tres contratos propios, más las piezas de cuenta sobre las que se construye.
+
+| Pieza | Rol |
+|---|---|
+| `contracts/ancla-account` | La smart account. Corre el pin de cuenta, el pin del receptor y la guardia del release dentro de `__check_auth`. |
+| `contracts/code-pin-policy` | La política instalada en una regla de contexto. Compara el hash resuelto con el pin y consulta el registro. |
+| `contracts/revocation-registry` | El registro on-chain. Un hash puede suspenderse hasta un ledger, o revocarse de forma permanente. |
+| `contracts/webauthn-verifier` | Verifica la firma del passkey. |
+| OpenZeppelin `stellar-accounts` | La base de la smart account, las reglas de contexto y la interfaz de políticas. |
+
+El registro, en el diseño aceptado para este prototipo:
+
+- El publicador puede revocar su propio hash.
+- Cualquier miembro del consejo puede suspender un hash hasta que venza esa suspensión.
+- Una revocación permanente pide M de N.
+- Un miembro puede volver a suspender el mismo hash cuando vence la suspensión anterior. El registro solo se niega a extender una suspensión que sigue activa.
+- Lo que se sostiene es la duración máxima de cada suspensión. En esta demo esa duración es de 17.280 ledgers.
+- Esta demo usa un consejo 1 de 1, así que solo muestra esa configuración.
+
 ## Demo en testnet
+
+La página pública es [https://ancla-mu.vercel.app](https://ancla-mu.vercel.app). Quien visita puede leer el problema, probar el simulador y abrir las transacciones del ensayo. La consola en vivo necesita el servidor local que se describe más abajo.
 
 ![Los tres actos del ensayo en testnet de Stellar, con resultados que pasan y resultados bloqueados](docs/images/demo-evidence.jpg)
 
@@ -66,6 +151,13 @@ Este es el recorrido que terminó. El acto 3 corrió antes del acto 2. Si el act
 El 16 de diciembre de 2026 esas siete transacciones se leyeron de nuevo en Horizon de testnet. Las cinco bloqueadas figuran como no exitosas. El cambio de etiqueta y el release final figuran como exitosos. Los códigos de contrato salen de los eventos de diagnóstico guardados cuando corrieron los scripts (`evidence/EVIDENCIA.md`). El 16 no se volvieron a decodificar.
 
 Los botones de los actos los firma la passkey de software de prueba en el servidor local. En la página se puede crear un passkey y agregarlo con `add-signer` a la regla 0 del dueño, junto a ese firmante de software. El servidor todavía no envía `repin` ni `pin-receiver` con una firma WebAuthn del navegador. Un passkey creado en `localhost` no sirve en otro dominio.
+
+## Qué puede comprobar un revisor
+
+- Abrir la [demo](https://ancla-mu.vercel.app) y correr el simulador. Modela el pin y la revocación. No es una transacción del ledger.
+- Abrir cualquier transacción de la tabla en stellar.expert. Las bloqueadas figuran como no exitosas.
+- Leer el error de contrato en `evidence/EVIDENCIA.md`. Los códigos de la tabla salieron de los eventos de diagnóstico cuando corrieron los scripts.
+- Leer [docs/LIMITES.md](docs/LIMITES.md) antes de tratar la demo como una garantía de seguridad completa.
 
 ## Cómo correrlo
 
@@ -113,11 +205,16 @@ Ningún secreto va en una variable `VITE_`. La página recibe las direcciones de
 
 Ancla compara el hash del Wasm del destino directo de cada autorización. Esa es toda la garantía.
 
-- Las llamadas `require_auth` anidadas no están cubiertas.
+- Las llamadas `require_auth` anidadas no están cubiertas. No se probó si se pueden cubrir.
 - El hash no cubre los contratos que llama ese destino, ni el estado guardado de ese destino.
+- El archivado no se probó en testnet.
+- Los pins viven en el storage de instancia de la cuenta. Un mapa grande hace más pesado cada `__check_auth`. Ese crecimiento no se midió en la red.
+- Después de fondear un escrow y antes de fijar el receptor, el release queda bloqueado con el código 107. Alguien todavía tiene que fijarlo.
+- Un rollback de Mainspring también cambia el hash. La cuenta bloquea hasta que el dueño fija el hash nuevo a propósito.
 - Esta demo usa un consejo 1 de 1. Un miembro puede volver a suspender el mismo hash cuando vence la suspensión anterior. El tope es la duración de cada suspensión: 17.280 ledgers en esta demo.
 - El passkey del navegador todavía no firma `repin` ni `pin-receiver`.
 - No es una auditoría y no está en mainnet.
+- No afirma que Stellar, Mainspring o Trustless Work tengan una vulnerabilidad.
 
 La lista completa está en [docs/LIMITES.md](docs/LIMITES.md).
 
